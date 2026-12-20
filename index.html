@@ -1,114 +1,303 @@
 <!DOCTYPE html>
 <html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ψευδοκώδικας ΕΑΠ — Διερμηνέας, Debugger, Λεξικό</title>
-<meta name="claude:search" content="Διερμηνέας ψευδοκώδικα του ΕΑΠ (ΠΛΗ10) με debugger βήμα-βήμα, breakpoints, πίνακα μεταβλητών και ίχνους, έλεγχο λαθών, λεξικό όρων και μετάφραση σε C. Γράφεις ή φορτώνεις ένα παράδειγμα και το εκτελείς. Μοιάζει με μικρό IDE.">
+<meta name="claude:search" content="Web IDE για τον ψευδοκώδικα του ΕΑΠ (ΠΛΗ10): επεξεργαστής κώδικα με τα πλήκτρα του VS Code, αυτόματη συμπλήρωση, έλεγχο λαθών, debugger βήμα-βήμα με breakpoints, μεταβλητές, ίχνος, λεξικό όρων και μετάφραση σε C. Φωτεινό, καθαρό περιβάλλον με πλευρική στήλη αρχείων, κάτω πάνελ κονσόλας και γραμμή κατάστασης, όπως ένα μικρό VS Code στον περιηγητή.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#00a86b">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
-:root{--bg:#f6f7f9;--pn:#fff;--bd:#d9dde3;--tx:#1d2330;--mut:#6a7385;--ac:#2563eb;--acs:#e8f0fe;--er:#c62828;--ers:#fdecea;--wa:#a76a00;--was:#fff6e0;--ok:#1b7f3b;--cur:#fff3b0;--mono:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace}
-@media(prefers-color-scheme:dark){:root{--bg:#14171d;--pn:#1c2029;--bd:#2f3542;--tx:#e6e9ef;--mut:#9aa3b5;--ac:#6ea0ff;--acs:#1f2b44;--er:#ff7b72;--ers:#3a1e1e;--wa:#e3b341;--was:#33290f;--ok:#56d364;--cur:#4a4310}}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
-body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column}
-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--bd)}
-h1{font-size:15px;margin:0 8px 0 0;font-weight:650}
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--bg2:light-dark(#f6f8f7,#071c13);--bg3:light-dark(#eef2f0,#0c2619);
+--ink:light-dark(#0b0f0d,#e6f2ec);--mut:light-dark(#5f6b66,#8fa89b);--ln:light-dark(#e3e8e5,#163527);
+--em:#00a86b;--emd:light-dark(#00804f,#2fd194);--ems:light-dark(#e3f6ed,#0b3324);
+--pk:#ffd6e0;--pkd:light-dark(#c2185b,#ff8fb1);--pks:light-dark(#fff0f4,#3a1220);
+--er:light-dark(#d32f2f,#ff7b72);--ers:light-dark(#fdecec,#3a1717);--wa:light-dark(#a86200,#e3b341);--was:light-dark(#fff5e0,#33280d);
+--cur:light-dark(#fff4c2,#3d3610);
+--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;
+--ui:Commissioner,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--sw:290px;--ph:260px}
+#console,.fld,pre,code,kbd,table{font-variant-ligatures:none;font-feature-settings:"calt" 0,"liga" 0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--ui);display:flex;flex-direction:column;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
-button{border:1px solid var(--bd);background:var(--pn);border-radius:6px;padding:5px 10px;cursor:pointer}
-button:hover:not(:disabled){border-color:var(--ac)}button:disabled{opacity:.45;cursor:default}
-button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
-.sep{width:1px;height:22px;background:var(--bd);margin:0 4px}
-#status{margin-left:auto;font-size:12.5px;color:var(--mut)}
-main{flex:1;display:grid;grid-template-columns:minmax(320px,1.15fr) minmax(320px,1fr);gap:10px;padding:10px;min-height:0}
-@media(max-width:820px){main{grid-template-columns:1fr;grid-auto-rows:minmax(360px,1fr);overflow:auto}}
-.panel{background:var(--pn);border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.ed{display:flex;flex:1;min-height:0;position:relative;font:13px/20px var(--mono)}
-#gut{width:54px;overflow:hidden;background:var(--bg);border-right:1px solid var(--bd);padding:8px 0;user-select:none;text-align:right;color:var(--mut)}
+:focus-visible{outline:2px solid var(--em);outline-offset:1px}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+kbd{font:500 11.5px var(--mono);padding:1px 5px;border:1px solid var(--ln);border-bottom-width:2px;border-radius:4px;background:var(--bg2);color:var(--ink);white-space:nowrap}
+
+/* ---- top bar ---- */
+.top{display:flex;align-items:center;gap:6px;height:48px;padding:0 10px 0 0;border-bottom:1px solid var(--ln);background:var(--bg);flex:none}
+.brand{display:flex;align-items:center;gap:10px;height:100%;padding:0 14px;background:light-dark(#0b0f0d,#0c2619);color:#fff;font-weight:700;font-size:14.5px;letter-spacing:-.01em;white-space:nowrap}
+.brand b{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--em);color:#fff}.brand b svg{width:19px;height:19px}
+.brand span{opacity:.6;font-weight:500}
+.run{display:flex;align-items:center;gap:2px;margin-left:8px;padding:3px;border:1px solid var(--ln);border-radius:10px;background:var(--bg2)}
+.top button,.side button,.panel button,.edbar button,.qp button,.sb button{border:0;background:none;cursor:pointer;border-radius:7px}
+.run button{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;color:var(--ink);white-space:nowrap}
+.run button:hover:not(:disabled){background:var(--bg3)}
+.run button:disabled{opacity:.35;cursor:default}
+.run #bRun{background:var(--em);color:#fff;width:40px;padding:0;justify-content:center}
+.run #bRun:hover{background:var(--emd)}
+.run #bStop:not(:disabled){color:var(--er)}
+.cmd{margin-left:auto;display:flex;align-items:center;gap:10px;height:34px;padding:0 8px 0 12px;border:1px solid var(--ln)!important;border-radius:9px!important;background:var(--bg2)!important;color:var(--mut);min-width:0;max-width:320px;flex:0 1 300px}
+.cmd:hover{border-color:var(--em)!important;color:var(--ink)}
+.cmd span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .ib{display:grid;place-items:center;width:34px;height:34px;color:var(--mut)}.top .ib:hover{background:var(--bg3);color:var(--ink)}
+@media(max-width:1060px){.run button .t{display:none}}
+@media(max-width:720px){.brand span,.cmd span,.cmd kbd{display:none}.cmd{flex:0 0 auto;padding:0 9px}.run{margin-left:4px}}
+
+/* ---- work area ---- */
+.work{flex:1;display:flex;min-height:0;position:relative}
+.act{width:48px;flex:none;background:var(--em);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px}
+.act button{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:9px;background:none;color:#fff;opacity:.72;cursor:pointer;position:relative}
+.act button:hover{opacity:1;background:rgba(255,255,255,.14)}
+.act button.on{opacity:1;background:rgba(0,0,0,.2)}
+.act button svg.i{width:20px;height:20px}
+.act .sp{flex:1}
+.act .dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--pk);display:none}
+body.dbg .act .dot{display:block}
+.side{width:var(--sw);flex:none;display:flex;flex-direction:column;border-right:1px solid var(--ln);background:var(--bg2);min-height:0}
+body.noside .side,body.noside .rsz{display:none}
+.side h2{margin:0;height:38px;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;font-size:12.5px;font-weight:600;color:var(--mut);flex:none}
+.side h2 .grow{flex:1}
+.side h2 button{display:grid;place-items:center;width:28px;height:28px;color:var(--mut)}.side h2 button:hover{background:var(--bg3);color:var(--ink)}
+.view{display:none;flex:1;min-height:0;overflow:auto;padding:0 10px 14px}.view.on{display:block}
+.sec{margin:6px 0 14px}
+.sec>h3{margin:0 0 4px;padding:0 4px;font-size:12px;font-weight:600;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 12px}
+.row button{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--ln)!important;background:var(--bg)!important;font-size:13px}
+.row button:hover{border-color:var(--em)!important}
+.fl{list-style:none;margin:0;padding:0}
+.fl li{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 8px;border-radius:7px;cursor:pointer;font-size:13.5px}
+.fl li:hover{background:var(--bg3)}
+.fl li.on{background:var(--ems);color:var(--emd);font-weight:600}
+.fl li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl li .x{display:grid;place-items:center;width:24px;height:24px;color:var(--mut);visibility:hidden}
+.fl li:hover .x,.fl li .x.sure{visibility:visible}.fl li .x.sure{width:auto;padding:0 6px;color:var(--er);font-size:12px}
+.fl li svg.i{color:var(--mut)}
+.fl .empty{color:var(--mut);cursor:default;font-size:13px}.fl .empty:hover{background:none}
+.rsz{width:5px;margin-left:-3px;cursor:col-resize;flex:none;z-index:5}
+.rsz:hover,.rsz.drag,.rszh:hover,.rszh.drag{background:var(--em)}
+@media(max-width:760px){.side{position:absolute;left:48px;top:0;bottom:0;z-index:20;width:min(320px,calc(100% - 60px));box-shadow:8px 0 24px rgba(0,0,0,.12)}.rsz{display:none}}
+
+.center{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.edbar{display:flex;align-items:stretch;height:38px;border-bottom:1px solid var(--ln);background:var(--bg2);flex:none}
+.ftab{display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--bg);border-right:1px solid var(--ln);margin-bottom:-1px;font-size:13px;font-weight:500;max-width:60%;border-top:2px solid var(--em)}
+.ftab .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ftab .dirty{width:8px;height:8px;border-radius:50%;background:var(--ink);display:none}.ftab.mod .dirty{display:block}
+.ftab svg.i{color:var(--em)}
+.edbar .tools{margin-left:auto;display:flex;align-items:center;gap:4px;padding:0 6px}
+.edbar .tools button{display:flex;align-items:center;gap:6px;height:30px;padding:0 9px;color:var(--mut);font-size:13px}
+.edbar .tools button:hover{background:var(--bg3);color:var(--ink)}
+.edbar select{height:30px;border:1px solid var(--ln);border-radius:7px;background:var(--bg);padding:0 6px;font-size:13px;color:var(--mut);max-width:170px}
+@media(max-width:600px){.edbar .tools .t{display:none}}
+#edhost{flex:1;position:relative;min-height:80px;background:var(--bg)}
+#mon{position:absolute;inset:0;display:none}
+body.monaco #mon{display:block}body.monaco .ed{display:none}
+
+/* fallback editor (textarea) */
+.ed{display:flex;position:absolute;inset:0;font:13px/20px var(--mono)}
+#gut{width:54px;overflow:hidden;background:var(--bg2);border-right:1px solid var(--ln);padding:8px 0;user-select:none;text-align:right;color:var(--mut)}
 #gut div{height:20px;padding-right:6px;cursor:pointer;white-space:nowrap}
-#gut div:hover{background:var(--acs)}
 #gut .bp::before{content:"●";color:var(--er);margin-right:3px}
 #gut .e::after{content:"✖";color:var(--er);margin-left:3px;font-size:10px}#gut .w::after{content:"▲";color:var(--wa);margin-left:3px;font-size:10px}
-#gut .cur{background:var(--cur);color:var(--tx)}
+#gut .cur{background:var(--cur);color:var(--ink)}
 #wrap{position:relative;flex:1;min-width:0}
-#hl{position:absolute;left:0;right:0;top:8px;height:20px;background:var(--cur);pointer-events:none;display:none}
-#hl.err{background:var(--ers)}
-#hlay{position:absolute;inset:0;margin:0;padding:8px 10px;font:inherit;white-space:pre;overflow:hidden;pointer-events:none;color:var(--tx);tab-size:4}
-#hlay .k{color:#7c3aed;font-weight:600}#hlay .t{color:#0e7490}#hlay .s{color:#b45309}#hlay .n{color:#0369a1}#hlay .c{color:var(--mut);font-style:italic}#hlay .o{color:#be185d}
-@media(prefers-color-scheme:dark){#hlay .k{color:#c4a3ff}#hlay .t{color:#67d4ea}#hlay .s{color:#f0b46a}#hlay .n{color:#7cc4f5}#hlay .o{color:#ff8fc0}}
-.heap{display:flex;flex-wrap:wrap;gap:8px}.node{border:1px solid var(--bd);border-radius:6px;padding:4px 8px;background:var(--bg);min-width:120px}.node.held{border-color:var(--ok)}.node b{font-size:12.5px}.node .own{font-size:11px;color:var(--ok);margin-left:6px}.node table{margin-top:3px}.node td.ptr{color:#be185d}
-#src{position:absolute;inset:0;width:100%;height:100%;border:0;outline:0;resize:none;padding:8px 10px;background:transparent;color:transparent;caret-color:var(--tx);font:inherit;white-space:pre;overflow:auto;tab-size:4}
-.tabs{display:flex;gap:2px;border-bottom:1px solid var(--bd);background:var(--bg);flex-wrap:wrap}
-.tab{padding:7px 11px;border:0;border-radius:0;background:none;border-bottom:2px solid transparent;color:var(--mut)}
-.tab.on{color:var(--tx);border-bottom-color:var(--ac);font-weight:600}
-.tab .bd{display:inline-block;min-width:17px;padding:0 5px;border-radius:9px;font-size:11px;color:#fff;background:var(--mut);text-align:center;margin-left:4px}
+#hl{position:absolute;left:0;right:0;top:8px;height:20px;background:var(--cur);pointer-events:none;display:none}#hl.err{background:var(--ers)}
+#hlay{position:absolute;inset:0;margin:0;padding:8px 10px;font:inherit;white-space:pre;overflow:hidden;pointer-events:none;color:var(--ink);tab-size:4}
+#hlay .k{color:var(--emd);font-weight:600}#hlay .t{color:var(--pkd)}#hlay .s{color:var(--wa)}#hlay .n{color:#1565c0}#hlay .c{color:var(--mut);font-style:italic}#hlay .o{color:var(--pkd)}
+#src{position:absolute;inset:0;width:100%;height:100%;border:0;outline:0;resize:none;padding:8px 10px;background:transparent;color:transparent;caret-color:var(--ink);font:inherit;white-space:pre;overflow:auto;tab-size:4}
+.loading{position:absolute;right:12px;bottom:10px;font-size:12px;color:var(--mut);background:var(--bg2);border:1px solid var(--ln);border-radius:6px;padding:3px 8px;z-index:3}
+body.monaco .loading{display:none}
+
+/* ---- bottom panel ---- */
+.rszh{height:5px;margin-top:-3px;cursor:row-resize;flex:none;z-index:5}
+.panel{height:var(--ph);flex:none;display:flex;flex-direction:column;border-top:1px solid var(--ln);background:var(--bg);min-height:0}
+body.nopanel .panel,body.nopanel .rszh{display:none}
+body.maxpanel .panel{height:auto;flex:1}body.maxpanel #edhost,body.maxpanel .edbar,body.maxpanel .rszh{display:none}
+.ptabs{display:flex;align-items:stretch;height:36px;padding:0 6px;flex:none;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:6px;padding:0 10px;border:0;background:none;color:var(--mut);font-size:12.5px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink)}
+.tab .bd{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;font-size:11px;line-height:17px;color:#fff;background:var(--mut);text-align:center}
 .tab .bd.e{background:var(--er)}.tab .bd.w{background:var(--wa)}
-.pane{display:none;flex:1;min-height:0;overflow:auto;padding:10px}.pane.on{display:block}
-#console{font:13px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;margin:0}
-#console .in{color:var(--ac)}#console .rt{color:var(--er);font-weight:600}
-#inrow{display:none;gap:6px;margin-top:8px;align-items:center}#inrow.on{display:flex}
-#inrow input,.fld{flex:1;border:1px solid var(--ac);border-radius:6px;padding:5px 8px;background:var(--pn)}
-.fld{border-color:var(--bd)}
-table{border-collapse:collapse;font:12.5px var(--mono)}
-th,td{border:1px solid var(--bd);padding:3px 8px;text-align:right}th{background:var(--bg);position:sticky;top:0}
-td.l,th.l{text-align:left}.chg{background:var(--cur)}
-.frame{margin-bottom:12px}.frame h4{margin:0 0 4px;font:600 12.5px system-ui}.frame h4 span{color:var(--mut);font-weight:400}
-.arr td{min-width:30px;text-align:center}.arr td.i{background:var(--bg);color:var(--mut)}
-.dg{display:flex;gap:8px;padding:7px 9px;border-radius:6px;margin-bottom:6px;cursor:pointer;border:1px solid var(--bd)}
+.ptabs .grow{flex:1}
+.ptabs .pb{display:grid;place-items:center;width:30px;align-self:center;height:28px;color:var(--mut)}.ptabs .pb:hover{background:var(--bg3);color:var(--ink)}
+.pane{display:none;flex:1;min-height:0;overflow:auto;padding:4px 14px 12px}.pane.on{display:block}
+
+/* console */
+.stdin{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.stdin label{font-size:12px;color:var(--mut);white-space:nowrap}
+.fld{flex:1;height:32px;border:1px solid var(--ln);border-radius:7px;padding:0 10px;background:var(--bg2);font:13px var(--mono)}
+.fld:focus{border-color:var(--em);outline:none;background:var(--bg)}
+#console{font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word;margin:0;min-height:1.5em}
+#console .in{color:var(--emd);font-weight:500}#console .rt{color:var(--er);font-weight:600}
+#console:empty::before{content:"Η έξοδος του προγράμματος εμφανίζεται εδώ. Πάτα F5 για εκτέλεση· όταν ζητηθούν τιμές, γράψε τες εδώ (και πολλές μαζί, με κενό).";color:var(--mut);font-family:var(--ui)}
+#inrow{display:none;gap:8px;margin-top:8px;align-items:center;padding:8px;border-radius:9px;background:var(--pks);border:1px solid var(--pk)}#inrow.on{display:flex}
+#inrow span{font-size:13px;font-weight:600;white-space:nowrap}
+#inrow input{flex:1;height:32px;border:1px solid var(--pkd);border-radius:7px;padding:0 10px;background:var(--bg);font:14px var(--mono)}
+#inrow button{height:32px;padding:0 12px;background:var(--ink)!important;color:var(--bg);font-weight:600}
+
+/* tables, vars, trace, problems, dictionary (generated by the engine) */
+.pane table,.view table{border-collapse:collapse;font:12.5px var(--mono)}
+.pane th,.pane td,.view th,.view td{border:1px solid var(--ln);padding:3px 8px;text-align:right}
+.pane th,.view th{background:var(--bg2);position:sticky;top:0;font-weight:600}
+td.l,th.l{text-align:left!important}.chg{background:var(--cur)}
+.frame{margin-bottom:14px}.frame h4{margin:0 0 6px;font:600 13px var(--ui)}.frame h4 span{color:var(--mut);font-weight:400}
+.arr td{min-width:30px;text-align:center!important}.arr td.i{background:var(--bg2);color:var(--mut)}
+.heap{display:flex;flex-wrap:wrap;gap:8px}.node{border:1px solid var(--ln);border-radius:8px;padding:5px 8px;background:var(--bg)}.node.held{border-color:var(--em)}.node b{font-size:12.5px}.node .own{font-size:11px;color:var(--emd);margin-left:6px}.node table{margin-top:3px}.node td.ptr{color:var(--pkd)}
+.dg{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;margin-bottom:6px;cursor:pointer;border:1px solid transparent}
+.dg:hover{border-color:var(--ln)}
 .dg.error{background:var(--ers)}.dg.warning{background:var(--was)}
-.dg b{flex:none;min-width:58px}.dg.error b{color:var(--er)}.dg.warning b{color:var(--wa)}.dg small{display:block;color:var(--mut)}
-.ok{color:var(--ok);font-weight:600}
-pre.code{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:8px 10px;font:12.5px/1.5 var(--mono);margin:6px 0;white-space:pre-wrap}
-.card{border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin-bottom:9px}
-.card h3{margin:0 0 3px;font:650 14px var(--mono)}.cat{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.dg b{flex:none;min-width:62px;font-size:12.5px}.dg.error b{color:var(--er)}.dg.warning b{color:var(--wa)}.dg small{display:block;color:var(--mut);margin-top:2px}
+.dg button,.pane>div>button,.pane>button{height:28px;padding:0 10px;border:1px solid var(--ln)!important;background:var(--bg)!important;font-size:12.5px;flex:none}
+.ok{color:var(--emd);font-weight:600}
+pre.code{background:var(--bg2);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font:12.5px/1.55 var(--mono);margin:6px 0;white-space:pre-wrap}
+.card{border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin-bottom:9px;background:var(--bg)}
+.card h3{margin:0 0 3px;font:600 14px var(--mono);color:var(--emd)}.cat{font-size:11.5px;color:var(--mut)}
 .card .er{color:var(--er);font-size:12.5px;margin-top:4px}
-.card button{padding:2px 8px;font-size:12px;margin-right:6px}
+.card button{height:28px;padding:0 10px;border:1px solid var(--ln)!important;background:var(--bg2)!important;font-size:12.5px}
+.card code{font-family:var(--mono);font-size:12.5px}
 .muted{color:var(--mut)}
 .tool{display:flex;gap:6px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+.tool button{height:28px;padding:0 10px;border:1px solid var(--ln)!important;background:var(--bg)!important;font-size:12.5px}
+#dq{height:34px;font-family:var(--ui);font-size:14px}
+
+/* debug view */
+.bpl li{font:13px var(--mono)}.bpl li.empty{font:13px var(--ui)}
+.bpl li i{width:10px;height:10px;border-radius:50%;background:var(--er);flex:none}
+.dbginfo{padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln);font-size:13px;margin-bottom:12px;color:var(--mut)}
+body.dbg .dbginfo{background:var(--pks);border-color:var(--pk);color:var(--ink)}
+
+/* shortcuts */
+.keys{width:100%;border-collapse:collapse;font-size:13px}
+.keys td{padding:5px 4px;border-bottom:1px solid var(--ln);vertical-align:top}
+.keys td:last-child{text-align:right}
+.keys tr:hover td{background:var(--bg3)}
+.keys td:last-child{white-space:nowrap}
+
+/* status bar */
+.sb{height:26px;flex:none;display:flex;align-items:center;gap:2px;padding:0 6px;background:var(--ink);color:var(--bg);font-size:12px}
+body.dbg .sb{background:var(--pk);color:#3a0f1d}
+.sb button,.sb span{display:flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:5px;color:inherit;font-size:12px;white-space:nowrap}
+.sb button:hover{background:rgba(127,127,127,.25)}
+.sb svg.i{width:14px;height:14px}
+.sb .grow{flex:1;min-width:0;padding:0}
+#status{overflow:hidden;text-overflow:ellipsis;display:block;line-height:22px}
+@media(max-width:600px){.sb .hide{display:none}}
+
+/* quick pick */
+.qp{position:fixed;inset:0;z-index:100;display:none;justify-content:center;align-items:flex-start;padding-top:58px;background:rgba(0,0,0,.08)}
+.qp.on{display:flex}
+.qp .box{width:min(560px,calc(100% - 24px));background:var(--bg);border:1px solid var(--ln);border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.18);overflow:hidden}
+.qp input{width:100%;height:46px;border:0;border-bottom:1px solid var(--ln);padding:0 16px;font-size:16px;background:var(--bg);outline:none}
+.qp ul{list-style:none;margin:0;padding:6px;max-height:min(420px,60vh);overflow:auto}
+.qp li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+.qp li .d{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap}
+.qp li.on{background:var(--ems);color:var(--emd)}
+.qp li svg.i{color:var(--mut)}
+
+/* monaco decorations */
+.bpG{background:var(--er);border-radius:50%;width:10px!important;height:10px!important;margin:5px 0 0 6px}
+.bpH{background:var(--er);opacity:.3;border-radius:50%;width:10px!important;height:10px!important;margin:5px 0 0 6px}
+.curG{margin-left:4px}.curG::before{content:"";display:block;width:0;height:0;margin-top:4px;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid #e8a400}
+.curL{background:var(--cur)}
+.errL{background:var(--ers)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
-<header>
-  <h1>Ψευδοκώδικας ΕΑΠ · ΠΛΗ10</h1>
-  <select id="ex" title="Παραδείγματα από το συμπληρωματικό υλικό"><option value="">Παραδείγματα…</option></select>
-  <span class="sep"></span>
-  <button id="bRun" class="pri" title="Εκτέλεση (F5) – σταματά σε breakpoints">▶ Εκτέλεση</button>
-  <button id="bStep" title="Βήμα μέσα (F11)">⤓ Βήμα</button>
-  <button id="bOver" title="Βήμα πάνω από κλήση (F10)">⤼ Πάνω από</button>
-  <button id="bOut" title="Έξοδος από υποπρόγραμμα (Shift+F11)">⤒ Έξοδος</button>
-  <button id="bBack" title="Πίσω ένα βήμα (F7)">⤺ Πίσω</button>
-  <button id="bStop" title="Τερματισμός">⏹ Στοπ</button>
-  <button id="bClear" title="Σβήσιμο breakpoints">Καθαρισμός ●</button>
-  <span class="sep"></span>
-  <select id="snip" title="Εισαγωγή έτοιμης δομής στη θέση του κέρσορα"><option value="">Εισαγωγή δομής…</option></select>
-  <button id="bFmt" title="Αυτόματη στοίχιση όλου του κώδικα">Στοίχιση</button>
-  <button id="bOpen" title="Άνοιγμα αρχείου .eap / .txt από τον υπολογιστή">Άνοιγμα…</button><input type="file" id="fOpen" accept=".eap,.txt,.psc,.psk,text/plain" style="display:none">
-  <button id="bSave" title="Αποθήκευση στον περιηγητή (localStorage)">Αποθήκευση</button>
-  <select id="saved" title="Αποθηκευμένα προγράμματα"><option value="">Αποθηκευμένα…</option></select>
-  <button id="bCopySrc" title="Αντιγραφή πηγαίου κώδικα στο πρόχειρο">Αντιγραφή κώδικα</button>
-  <span id="status">Έτοιμο</span>
+<header class="top">
+  <div class="brand" title="Ψευδοκώδικας ΕΑΠ"><b><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M48 52H80V116A48 48 0 0 0 176 116V52H208V116A80 80 0 0 1 48 116Z"/><path fill="currentColor" d="M96 28H160V52H144V200H160V228H96V200H112V52H96Z"/></svg></b>Ψευδοκώδικας <span>ΕΑΠ · ΠΛΗ10</span></div>
+  <div class="run" role="toolbar" aria-label="Εκτέλεση και αποσφαλμάτωση">
+    <button id="bRun" title="Εκτέλεση (F5)" aria-label="Εκτέλεση"></button>
+    <button id="bOver" title="Βήμα πάνω από κλήση (F10)"><svg class="i" viewBox="0 0 16 16"><path d="M2 9a6 6 0 0 1 11-3"/><path d="M13.5 2.5V6H10"/><circle cx="8" cy="12.5" r="1.6"/></svg><span class="t">Πάνω από</span></button>
+    <button id="bStep" title="Βήμα μέσα (F11)"><svg class="i" viewBox="0 0 16 16"><path d="M8 2v7"/><path d="M4.5 6 8 9.5 11.5 6"/><circle cx="8" cy="13" r="1.6"/></svg><span class="t">Βήμα</span></button>
+    <button id="bOut" title="Έξοδος από υποπρόγραμμα (Shift+F11)"><svg class="i" viewBox="0 0 16 16"><path d="M8 10V2.5"/><path d="M4.5 6 8 2.5 11.5 6"/><circle cx="8" cy="13" r="1.6"/></svg><span class="t">Έξοδος</span></button>
+    <button id="bBack" title="Πίσω ένα βήμα (F7)"><svg class="i" viewBox="0 0 16 16"><path d="M6 4 2.5 7.5 6 11"/><path d="M2.5 7.5H10a3.5 3.5 0 0 1 0 7H8"/></svg><span class="t">Πίσω</span></button>
+    <button id="bStop" title="Τερματισμός (Shift+F5)"><svg class="i" viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg><span class="t">Στοπ</span></button>
+  </div>
+  <button class="cmd" id="bCmd" title="Παλέτα εντολών"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span>Εντολές, αρχεία, πλήκτρα…</span><kbd data-k="Ctrl+Shift+P">Ctrl+Shift+P</kbd></button>
+  <button class="ib" id="bKeysTop" title="Συντομεύσεις πληκτρολογίου (Ctrl+K Ctrl+S)"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M5 10h6"/></svg></button>
 </header>
-<main>
-  <section class="panel">
-    <div class="tabs"><button class="tab on" style="cursor:default">Πηγαίος κώδικας</button><span class="muted" style="margin:auto 10px auto auto;font-size:12px">Κλικ στον αριθμό γραμμής = breakpoint · διπλό κλικ σε λέξη = λεξικό</span></div>
-    <div class="ed"><div id="gut"></div><div id="wrap"><div id="hl"></div><pre id="hlay"></pre><textarea id="src" spellcheck="false" wrap="off"></textarea></div></div>
+<div class="work">
+  <nav class="act" aria-label="Προβολές">
+    <button data-v="files" class="on" title="Αρχεία (Ctrl+Shift+E)"><svg class="i" viewBox="0 0 16 16"><path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5z"/><path d="M9 1.5v4h4"/></svg></button>
+    <button data-v="debug" title="Εκτέλεση και αποσφαλμάτωση (Ctrl+Shift+D)"><svg class="i" viewBox="0 0 16 16"><path d="M4.5 2.5v11l9-5.5z"/></svg><i class="dot"></i></button>
+    <button data-v="dict" title="Λεξικό όρων"><svg class="i" viewBox="0 0 16 16"><path d="M2.5 3a1 1 0 0 1 1-1H8v12H3.5a1 1 0 0 1-1-1z"/><path d="M8 2h4.5a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H8"/></svg></button>
+    <span class="sp"></span>
+    <button data-v="keys" title="Συντομεύσεις πληκτρολογίου (Ctrl+K Ctrl+S)"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M5 10h6"/></svg></button>
+  </nav>
+  <aside class="side">
+    <h2><span class="grow" id="sideTitle">Αρχεία</span><button id="bSideClose" title="Κλείσιμο πλευρικής στήλης (Ctrl+B)"><svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></h2>
+    <div class="view on" id="vFiles">
+      <div class="row">
+        <button id="bNew" title="Νέο πρόγραμμα"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>Νέο</button>
+        <button id="bOpen" title="Άνοιγμα αρχείου .eap / .txt (Ctrl+O)"><svg class="i" viewBox="0 0 16 16"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg>Άνοιγμα</button>
+        <button id="bSave" title="Αποθήκευση στον περιηγητή (Ctrl+S)"><svg class="i" viewBox="0 0 16 16"><path d="M2.5 2.5h9l2 2v9h-11z"/><path d="M5 2.5v3.5h5V2.5M5 13.5v-4h6v4"/></svg>Αποθήκευση</button>
+        <button id="bCopySrc" title="Αντιγραφή κώδικα στο πρόχειρο">Αντιγραφή κώδικα</button>
+        <input type="file" id="fOpen" accept=".eap,.txt,.psc,.psk,text/plain" hidden>
+      </div>
+      <div class="sec"><h3>Αποθηκευμένα στον περιηγητή</h3><ul class="fl" id="savedList"></ul></div>
+      <div class="sec"><h3>Παραδείγματα από το υλικό</h3><ul class="fl" id="exList"></ul></div>
+      <select id="ex" hidden><option value="">Παραδείγματα…</option></select>
+      <select id="saved" hidden><option value="">Αποθηκευμένα…</option></select>
+    </div>
+    <div class="view" id="vDebug">
+      <div class="dbginfo" id="dbgInfo">Πάτα <kbd>F5</kbd> για εκτέλεση ή <kbd>F11</kbd> για βήμα-βήμα. Κλικ αριστερά από τον αριθμό γραμμής ή <kbd>F9</kbd> βάζει σημείο διακοπής.</div>
+      <div class="sec"><h3 style="display:flex;align-items:center">Σημεία διακοπής<span style="flex:1"></span><button id="bClear" title="Σβήσιμο όλων" style="height:24px;padding:0 8px;font-size:12px;color:var(--mut)">Σβήσιμο όλων</button></h3><ul class="fl bpl" id="bpList"></ul></div>
+      <div class="sec"><h3>Μεταβλητές και στοίβα κλήσεων</h3><div id="pVar"></div></div>
+    </div>
+    <div class="view" id="vDict"><div id="pDic"><div class="tool"><input class="fld" id="dq" placeholder="Αναζήτηση όρου: ΕΝΟΣΩ, DIV, πίνακας…"></div><div id="dlist"></div></div></div>
+    <div class="view" id="vKeys"><p class="muted" style="margin:0 4px 10px;font-size:13px">Τα πλήκτρα του Visual Studio Code. Σε Mac το <kbd>Ctrl</kbd> γίνεται <kbd>⌘</kbd>. Όλες οι εντολές είναι και στην παλέτα (<kbd data-k="Ctrl+Shift+P">Ctrl+Shift+P</kbd>).</p><div id="keysList"></div></div>
+  </aside>
+  <div class="rsz" id="rsz" title="Σύρε για αλλαγή πλάτους"></div>
+  <section class="center">
+    <div class="edbar">
+      <div class="ftab" id="ftab"><svg class="i" viewBox="0 0 16 16"><path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5z"/><path d="M9 1.5v4h4"/></svg><span class="nm" id="fname">πρόγραμμα.eap</span><i class="dirty" title="Μη αποθηκευμένες αλλαγές"></i></div>
+      <div class="tools">
+        <select id="snip" title="Εισαγωγή έτοιμης δομής στη θέση του κέρσορα"><option value="">Εισαγωγή δομής…</option></select>
+        <button id="bFmt" title="Στοίχιση εγγράφου (Shift+Alt+F)"><svg class="i" viewBox="0 0 16 16"><path d="M2 3.5h12M5 6.5h9M5 9.5h9M2 12.5h12"/></svg><span class="t">Στοίχιση</span></button>
+      </div>
+    </div>
+    <div id="edhost">
+      <div id="mon"></div>
+      <div class="ed"><div id="gut"></div><div id="wrap"><div id="hl"></div><pre id="hlay"></pre><textarea id="src" spellcheck="false" wrap="off" aria-label="Πηγαίος κώδικας"></textarea></div></div>
+      <div class="loading" id="loading">Φόρτωση επεξεργαστή…</div>
+    </div>
+    <div class="rszh" id="rszh" title="Σύρε για αλλαγή ύψους"></div>
+    <section class="panel" id="panel">
+      <div class="ptabs" id="tabs" role="tablist">
+        <button class="tab on" data-p="pCon">Κονσόλα</button>
+        <button class="tab" data-p="pPr">Προβλήματα <span class="bd" id="bdg">0</span></button>
+        <button class="tab" data-p="pTr">Ίχνος</button>
+        <button class="tab" data-p="pC">Κώδικας C</button>
+        <span class="grow"></span>
+        <button class="pb" id="bPMax" title="Μεγιστοποίηση πάνελ"><svg class="i" viewBox="0 0 16 16"><path d="m4 10 4-4 4 4"/></svg></button>
+        <button class="pb" id="bPClose" title="Κλείσιμο πάνελ (Ctrl+J)"><svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="pane on" id="pCon">
+        <input id="preIn" type="hidden">
+        <pre id="console"></pre>
+        <div id="inrow"><span id="inlab"></span><input id="inbox" autocomplete="off"><button id="inok">Enter</button></div>
+      </div>
+      <div class="pane" id="pPr"></div>
+      <div class="pane" id="pTr"></div>
+      <div class="pane" id="pC"><div class="tool"><button id="bCopy">Αντιγραφή</button><span class="muted">Μετάφραση με τους κανόνες του «Οδηγού C: Μετατροπή ψευδοκώδικα σε C»</span></div><pre class="code" id="ccode"></pre></div>
+    </section>
   </section>
-  <section class="panel">
-    <div class="tabs" id="tabs">
-      <button class="tab on" data-p="pCon">Κονσόλα</button>
-      <button class="tab" data-p="pVar">Μεταβλητές</button>
-      <button class="tab" data-p="pTr">Ίχνος</button>
-      <button class="tab" data-p="pPr">Προβλήματα<span class="bd" id="bdg">0</span></button>
-      <button class="tab" data-p="pDic">Λεξικό</button>
-      <button class="tab" data-p="pC">Κώδικας C</button>
-    </div>
-    <div class="pane on" id="pCon">
-      <div class="tool"><label class="muted">Δεδομένα εισόδου (προαιρετικά):</label><input class="fld" id="preIn" placeholder="π.χ.  5 3 9 1 7  — αλλιώς ρωτάει κατά την εκτέλεση"></div>
-      <pre id="console"></pre>
-      <div id="inrow"><span id="inlab"></span><input id="inbox" autocomplete="off"><button id="inok">Enter</button></div>
-    </div>
-    <div class="pane" id="pVar"></div>
-    <div class="pane" id="pTr"></div>
-    <div class="pane" id="pPr"></div>
-    <div class="pane" id="pDic">
-      <div class="tool"><input class="fld" id="dq" placeholder="Αναζήτηση όρου, π.χ. ΕΝΟΣΩ, DIV, πίνακας…"></div><div id="dlist"></div>
-    </div>
-    <div class="pane" id="pC"><div class="tool"><button id="bCopy">Αντιγραφή</button><span class="muted">Μετάφραση με τους κανόνες του «Οδηγού C – Μετατροπή ψευδοκώδικα σε C»</span></div><pre class="code" id="ccode"></pre></div>
-  </section>
-</main>
+</div>
+<footer class="sb">
+  <button id="sbProb" title="Προβλήματα (Ctrl+Shift+M)"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="m6 6 4 4M10 6l-4 4"/></svg><b id="sbE">0</b><svg class="i" viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z"/><path d="M8 7v2.5M8 11.3h.01"/></svg><b id="sbW">0</b></button>
+  <span class="grow"><span id="status">Έτοιμο</span></span>
+  <span id="sbPos" class="hide">Γρ. 1, Στ. 1</span>
+  <span class="hide" id="sbInd">Διαστήματα: 2</span>
+  <button id="sbKeys" class="hide" title="Συντομεύσεις">Πλήκτρα: VS Code</button>
+  <span class="hide">Ψευδοκώδικας ΕΑΠ</span>
+</footer>
+<div class="qp" id="qp"><div class="box"><input id="qpIn" autocomplete="off" spellcheck="false" aria-label="Γρήγορη αναζήτηση"><ul id="qpList"></ul></div></div>
 <script>
 // ===== Λεκτικός αναλυτής =====
 const LOOK = {Α:'A',Β:'B',Ε:'E',Ζ:'Z',Η:'H',Ι:'I',Κ:'K',Μ:'M',Ν:'N',Ο:'O',Ρ:'P',Τ:'T',Υ:'Y',Χ:'X'};
@@ -770,7 +959,7 @@ const DICT=[
 {t:'Ελληνικά γράμματα σε ονόματα',c:'Συχνά λάθη',d:'Τα Ι, Κ, Ν, Χ, Α, Β, Ε, Ο, Ρ, Τ, Υ, Ζ, Η, Μ του ελληνικού αλφαβήτου μοιάζουν με λατινικά αλλά είναι άλλοι χαρακτήρες. Στη C θα δώσουν σφάλμα· γράφε τα ονόματα με λατινικούς χαρακτήρες.',s:'',e:'',cc:''},
 ];
 
-const EXAMPLES={"Fibonacci — Εβδ. 7": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΕΠAN_ΥΠΟΛ_ΑΚΟΛΟΥΘΙΑΣ_FIBONACCI\nΔΕΔΟΜΕΝΑ\n\tI, N, F, F2: INTEGER;\n\nΑΡΧΗ\nΕΠΑΝΑΛΑΒΕ\n\tΤΥΠΩΣΕ (\"ΔΩΣΕ ΘΕΤΙΚΟ ΑΚΕΡΑΙΟ ΑΡΙΘΜΟ <=20: \");\n\tΔΙΑΒΑΣΕ (N);\n\tΕΑΝ ((N>20) OR (N<=0)) ΤΟΤΕ\n\t\tΤΥΠΩΣΕ(\"ΑΡΙΘΜΟΣ ΕΚΤΟΣ ΟΡΙΩΝ ΣΤΗΝ ΕΙΣΟΔΟ.\")\t\n\tΕΑΝ-ΤΕΛΟΣ\n/* Αμυντικός προγραμματισμός. Εδώ προσπαθούμε να εξασφαλίσουμε ότι ο αριθμός Ν του οποίου θα υπολογίσουμε το Ν-οστό όρο είναι μεταξύ 1 έως και 20 */\nΜΕΧΡΙ ((N <= 20) AND (N > 0)) \n\nF:=0; \nF2:=1;\nΓΙΑ I:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ /* Εκτέλεσε την επαναληπτική διαδικασία */\n\tF:= F+F2;\n\tF2:=F-F2\nΓΙΑ-ΤΕΛΟΣ\nΤΥΠΩΣΕ (\"O \", N,\"-ΟΣ ΟΡΟΣ ΤΗΣ ΑΚΟΛΟΥΘΙΑΣ FIBONACCI ΕΙΝΑΙ: \", F)\nΤΕΛΟΣ\n", "input": "10"}, "Δύναμη με αναδρομή — Εβδ. 9": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΔΥΝΑΜΗ \n         \nΔΕΔΟΜΕΝΑ\n \tM, N: INTEGER;\n\t\nΣΥΝΑΡΤΗΣΗ DYNAMI_TYPE1(a,b): INTEGER\nΔΙΕΠΑΦΗ\n\tΕΙΣΟΔΟΣ\n\t\ta,b: INTEGER;\n\t\nΑΡΧΗ\n\tΕΑΝ (b=0) ΤΟΤΕ \n\t\tDYNAMI_TYPE1:=1\n\tΑΛΛΙΩΣ\n\t\tΕΑΝ (b=1) ΤΟΤΕ \n\t\t\tDYNAMI_TYPE1:=a\n\t\tΑΛΛΙΩΣ \n\t\t\tDYNAMI_TYPE1:= DYNAMI_TYPE1 (a,(b DIV 2))* DYNAMI_TYPE1 (a,((b+1) DIV 2))\n\t\tΕΑΝ-ΤΕΛΟΣ\n\tΕΑΝ-ΤΕΛΟΣ\nΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ\n\n\nΑΡΧΗ \t\t/* κυρίως πρόγραμμα */\n\tΤΥΠΩΣΕ (\"ΔΩΣΕ ΑΚΕΡΑΙΟ ΑΡΙΘΜΟ ΩΣ ΒΑΣΗ: \");\n\tΔΙΑΒΑΣΕ (M);  \t\t/* Ανάγνωση του όρου που θέλουμε να αποτελέσει την βάση */\n\tΕΠΑΝΑΛΑΒΕ \n\t\tΤΥΠΩΣΕ (\"ΔΩΣΕ ΑΚΕΡΑΙΟ ΑΡΙΘΜΟ >= 0 ΩΣ ΕΚΘΕΤΗ: \");\n\t\tΔΙΑΒΑΣΕ (N);  /* Ανάγνωση του όρου που θέλουμε να αποτελέσει εκθέτη */\n\t\tΕΑΝ (N<0) ΤΟΤΕ\n\t\t\tΤΥΠΩΣΕ(\"ΑΡΙΘΜΟΣ ΕΚΤΟΣ ΟΡΙΩΝ ΣΤΗΝ ΕΙΣΟΔΟ\", EOLN)\n\t\tΕΑΝ-ΤΕΛΟΣ\n\tΜΕΧΡΙ (N >= 0); \n\tΤΥΠΩΣΕ(DYNAMI_TYPE1(M, N)) \nΤΕΛΟΣ \t\t/* κυρίως πρόγραμμα */\n", "input": "2 10"}, "Μέγιστα με απαλοιφή γραμμών/στηλών — Εβδ. 6": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΜΕΓΙΣΤΟ\nΣΤΑΘΕΡΕΣ\n\tN=3, M=4, T=12;\nΔΕΔΟΜΕΝΑ\nI,K,MAX,ROW,COL: INTEGER;\n \nP: ARRAY [1..T] OF INTEGER;\n/* P είναι ο αρχικός μονοδιάστατος πίνακας */\nAR: ARRAY[1..M,1..N] OF INTEGER; \n/* AR είναι ο δισδιάστατος πίνακας όπου αποθηκεύονται τελικά τα στοιχεία */\nEXCLUDED_ROW: ARRAY[1..M] OF BOOLEAN; \t\n/* Περιέχει την κατάσταση των γραμμών δείχνει αν είναι απαγορευμένες ή όχι */ \nEXCLUDED_COL: ARRAY[1..N] OF BOOLEAN; \n/* Περιέχει την κατάσταση των στηλών δείχνει αν είναι απαγορευμένες ή όχι */ \n\nΑΡΧΗ\n\n\t/* Εισαγωγή στο μονοδιάστατο πίνακα P με αμυντικό προγραμματισμό */\n\tΤΥΠΩΣΕ (\"Δώσε τιμή στο πρώτο στοιχείο του πίνακα\");\n\tΔΙΑΒΑΣΕ (P[1]); /* Επειδή αν Κ και Ι ισούνται με 1, τότε θα συγκρίνει με τον εαυτό του */\n\tI:=2;\n\tΕΝΟΣΩ (I<=M*N) ΕΠΑΝΑΛΑΒΕ\n\t\tΤΥΠΩΣΕ (\"Δώσε τιμή για τον πίνακα\");\n\t\tΔΙΑΒΑΣΕ (P[I]); /* Σύγκρινε το εισαγόμενο με τα στοιχεία του πίνακα */\n\t\tK:=1;\n\t\tΕΝΟΣΩ (K<=I-1) ΕΠΑΝΑΛΑΒΕ \n\t\t\tΕΑΝ (P[I]=P[K]) ΤΟΤΕ\n\t\t\t\tΤΥΠΩΣΕ(\"ΔΩΣΑΤΕ ΙΔΙΟ ΑΡΙΘΜΟ. ΔΩΣΤΕ ΞΑΝΑ ΑΡΙΘΜΟ.\");\n\t\t\t\tI:=I-1;\n\t\t\t\tK:=I /* K:=I για να βγει από την εσωτερική επαναληπτική δομή (ΕΝΟΣΩ-ΕΠΑΝΑΛΑΒΕ) αν βρεθεί ο ίδιος αριθμός */\n\t\t\tΕΑΝ-ΤΕΛΟΣ\n\t\t\tK:=K+1\n\t\tΕΝΟΣΩ-ΤΕΛΟΣ \n\tI:=I+1\n\tΕΝΟΣΩ-ΤΕΛΟΣ\n\n\n\n\t/* Ακολουθεί η εισαγωγή από το μονοδιάστατο πίνακα P στο δισδιάστατο πίνακα AR. Η διαίρεση (Ι-1)DIV Ν έχει σαν αποτέλεσμα το ακέραιο μέρος του πηλίκου */\n\tΓΙΑ I:=1 ΕΩΣ M*N ΕΠΑΝΑΛΑΒΕ\n\t\tK:=(I-1)DIV N;\n\t\tAR[K+1,I-K*N]:=P[I]\n\tΓΙΑ-ΤΕΛΟΣ\n\t/* Αρχικοποίηση των πινάκων κατάστασης γραμμών και στηλών */\n\tΓΙΑ I:=1 ΕΩΣ M ΕΠΑΝΑΛΑΒΕ\n\t\tEXCLUDED_ROW[I]:=FALSE\n\tΓΙΑ-ΤΕΛΟΣ \n\tΓΙΑ I:=1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n\t\tEXCLUDED_COL[I]:=FALSE\n\tΓΙΑ-ΤΕΛΟΣ \n\tMAX:= AR[1,1]; /* ΜΑΧ γίνεται ίσο με τον ελάχιστο integer. Εύρεση του Μέγιστου όλου του Πίνακα */\n\tΓΙΑ I:=1 ΕΩΣ M ΕΠΑΝΑΛΑΒΕ\n\t\tΓΙΑ K:=1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n\t\t\tΕΑΝ (MAX<AR[I,K]) ΤΟΤΕ\n\t\t\t\tMAX:=AR[I,K];\n\t\t\t\tROW:=I;\n\t\t\t\tCOL:=K\n\t\t\tΕΑΝ-ΤΕΛΟΣ\n\t\tΓΙΑ-ΤΕΛΟΣ\n\tΓΙΑ-ΤΕΛΟΣ\n\tΤΥΠΩΣΕ(\"MΕΓΙΣΤΟΣ: \",MAX);\n\t/* Μαρκάρισμα της γραμμής και της στήλης του μέγιστου */\n\tEXCLUDED_ROW[ROW]:=TRUE;\n\tEXCLUDED_COL[COL]:=TRUE;\n\t/* Εφαρμογή της μεθόδου εύρεσης των μεγίστων μέσω απαλοιφής γραμμών και στηλών. Όταν θα έχουν βρεθεί όλα τα μέγιστα το MAX θα παραμείνει ίσο με -32768 και δε θα πάρει άλλη τιμή. */\n\tΕΝΟΣΩ (MAX<>-32768) ΕΠΑΝΑΛΑΒΕ\n\t\tMAX:=-32768;\n\t\tΓΙΑ I:=1 ΕΩΣ M ΕΠΑΝΑΛΑΒΕ\n\t\t\tΓΙΑ K:=1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n\t\t\t\tΕΑΝ ((MAX<AR[I,K]) AND (EXCLUDED_ROW[I]=FALSE) AND (EXCLUDED_COL[K]=FALSE)) ΤΟΤΕ\n\t\t\t\t\tMAX:=AR[I,K];\n\t\t\t\t\tROW:=I;\n\t\t\t\t\tCOL:=K\n\t\t\t\tΕΑΝ-ΤΕΛΟΣ\n\t\t\tΓΙΑ-ΤΕΛΟΣ\n\t\tΓΙΑ-ΤΕΛΟΣ\n\t\t/* Εάν δεν έχουμε βρει όλα τα μέγιστα εμφάνισε την τιμή του MAX */\n\t\tΕΑΝ (MAX<>-32768) ΤΟΤΕ\n\t\t\tΤΥΠΩΣΕ(\"MΕΓΙΣΤΟΣ: \",MAX);\n\t\t\tEXCLUDED_ROW[ROW]:=TRUE;\n\t\t\tEXCLUDED_COL[COL]:=TRUE\n\t\tΕΑΝ-ΤΕΛΟΣ\n\tΕΝΟΣΩ-ΤΕΛΟΣ\nΤΕΛΟΣ\n \n", "input": "5 3 9 1 7 2 8 4 6 10 11 12"}, "Υποπρογράμματα και πίνακες — Εβδ. 8": {"code": "ΑΛΓΟΡΙΘΜΟΣ YΠΟΠΡΟΓΡΑΜΜΑΤΑ\nΣΤΑΘΕΡΕΣ\nΝ = 3;\nΔΕΔΟΜΕΝΑ\n \tΑ:ARRAY [1..N, 1..N] OF INTEGER;\n             Β:ARRAY [1..N, 1..N] OF INTEGER;\n             C:ARRAY [1..N, 1..N] OF INTEGER;\n             X, Ι: INTEGER;    \n                                     /* Χ η μεταβλητή για το αποτέλεσμα της συνάρτησης  VRES_MAX*/\n                                     /* Ι η μεταβλητή για την διαπέραση του πίνακα Max  */\nMax: ARRAY [1..N] OF INTEGER; /* Ο πίνακας με τις μέγιστες τιμές */\n\nΔΙΑΔΙΚΑΣΙΑ EISAGOGI_PINAKA (%Pinakas)\nΔΙΕΠΑΦΗ\n        ΕΙΣΟΔΟΣ\n             Pinakas: ARRAY[1..N, 1..N] OF INTEGER;\n        ΕΞΟΔΟΣ\n             Pinakas: ARRAY[1..N, 1..N] OF INTEGER;\nΔΕΔΟΜΕΝΑ /*   τοπικά, της διαδικασίας */\n    Ι, J: INTEGER;\nΑΡΧΗ  /* εντολές της διαδικασίας  */\nΓΙΑ Ι:= 1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ\nΓΙΑ J:= 1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ\nΤΥΠΩΣΕ (\"ΔΩΣΤΕ ΣΤΟΙΧΕΙΟ [\", I, \",\", J, \"]: \");\nΔΙΑΒΑΣΕ (Pinakas[I, J]);\nΓΙΑ-ΤΕΛΟΣ\n          ΓΙΑ-ΤΕΛΟΣ  \nΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ\n/* -------------------------------------------------------------------------- */\n\nΔΙΑΔΙΚΑΣΙΑ TYPOSE_PINAKA (Pinakas)\nΔΙΕΠΑΦΗ\n        ΕΙΣΟΔΟΣ\n             Pinakas: ARRAY[1..N, 1..N] OF INTEGER;\nΔΕΔΟΜΕΝΑ    /*   τοπικά, της διαδικασίας */\n    Ι, J: INTEGER;\nΑΡΧΗ   /* εντολές της διαδικασίας  */\nΓΙΑ Ι:= 1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ\nΓΙΑ J:= 1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ\nΤΥΠΩΣΕ (Pinakas[I, J], \" \")\n                       ΓΙΑ-ΤΕΛΟΣ;\n         /* Αλλαγή γραμμής ώστε ο πίνακας να\n              εμφανίζεται σε γραμμές και στήλες */\n          ΤΥΠΩΣΕ (EOLN)  \n          ΓΙΑ-ΤΕΛΟΣ  \nΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ\n/* -------------------------------------------------------------------------- */\nΔΙΑΔΙΚΑΣΙΑ ATHRISMA_PINAKON (Pin_1, Pin_2, %Pin_3)\nΔΙΕΠΑΦΗ\n        ΕΙΣΟΔΟΣ\n             Pin_1, Pin_2: ARRAY[1..N, 1..N] OF INTEGER;\n        ΕΞΟΔΟΣ\n             Pin_3: ARRAY[1..N, 1..N] OF INTEGER;\n\nΔΕΔΟΜΕΝΑ     /* τοπικά, της διαδικασίας */\n    I, J:INTEGER;\n\nΑΡΧΗ        /* εντολές της διαδικασίας */\n    ΓΙΑ I:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n     \tΓΙΑ J:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n        \t\tPin_3[I, J] := Pin_1[I,J]+Pin_2[I,J]\n     \tΓΙΑ-ΤΕΛΟΣ\n     ΓΙΑ-ΤΕΛΟΣ  \nΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ\n/* ----------------------------------------------------------- */\nΣΥΝΑΡΤΗΣΗ ATHRISMA_DIAGONIOY (Pinakas): INTEGER\nΔΙΕΠΑΦΗ\n        ΕΙΣΟΔΟΣ\n             Pinakas: ARRAY[1..N, 1..N] OF INTEGER;\n\nΔΕΔΟΜΕΝΑ    /* τοπικά, της συνάρτησης */\n    I, sum: INTEGER;\n\nΑΡΧΗ  \t   /* εντολές της συνάρτησης */\n  \tsum:=0;\n  \tΓΙΑ I:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n        \t\tsum:=sum+Pinakas[I,I]    \n  \tΓΙΑ-ΤΕΛΟΣ;  \n  \tATHRISMA_DIAGONIOY :=sum\nΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ\n/* -----------------------------------------------------------*/\nΔΙΑΔΙΚΑΣΙΑ VRES_MAX(Pin_1, %Pin_2)\nΔΙΕΠΑΦΗ\n        ΕΙΣΟΔΟΣ\n             Pin_1: ARRAY[1..N, 1..N] OF INTEGER;\n        ΕΞΟΔΟΣ\n             Pin_2: ARRAY[1..N] OF INTEGER;\n\nΔΕΔΟΜΕΝΑ     /* τοπικά, της διαδικασίας */\n    I, J:INTEGER;\nΑΡΧΗ        /* εντολές της διαδικασίας  */\n  \tΓΙΑ I:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n     \t\tPin_2[I]:=Pin_1[I,1];    /* αρχικοποίηση μέγιστου γραμμής Ι */ \n     \t\tΓΙΑ J:= 2 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n       \t\t\tΕΑΝ ( Pin_1[I,J] > Pin_2[I] ) ΤΟΤΕ\n          \t\t\t\tPin_2[I] := Pin_1[I,J]\n       \t\t\tΕΑΝ-ΤΕΛΟΣ\n     \t\tΓΙΑ-ΤΕΛΟΣ\n  \tΓΙΑ-ΤΕΛΟΣ  /* υπολογισμός μέγιστου κάθε γραμμής */ \nΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ\n/* -----------------------------------------------------------*/\n\nΑΡΧΗ \t\t/* κυρίως πρόγραμμα */\n      ΤΥΠΩΣΕ (\"ΔΩΣΤΕ ΑΚΕΡΑΙΟΥΣ ΓΙΑ ΤΟΝ ΠΙΝΑΚΑ A\", EOLN);\n      ΥΠΟΛΟΓΙΣΕ EISAGOGI_PINAKA (%A); /* Κλήση Διαδικασίας */\n      \n      ΤΥΠΩΣΕ (\"ΠΙΝΑΚΑΣ Α\", EOLN);\n      ΥΠΟΛΟΓΙΣΕ TYPOSE_PINAKA (A);\n      \n     ΤΥΠΩΣΕ (\"ΔΩΣΤΕ ΑΚΕΡΑΙΟΥΣ ΓΙΑ ΤΟΝ ΠΙΝΑΚΑ Β\", EOLN);\n      ΥΠΟΛΟΓΙΣΕ EISAGOGI_PINAKA (%Β);\n      \n      ΤΥΠΩΣΕ (\"ΠΙΝΑΚΑΣ Α\", EOLN);\n      ΥΠΟΛΟΓΙΣΕ TYPOSE_PINAKA (Β);\n\n      ΥΠΟΛΟΓΙΣΕ ATHRISMA_PINAKON (A, B, %C);\n      ΤΥΠΩΣΕ (\"ΠΙΝΑΚΑΣ C\", EOLN);\n      ΥΠΟΛΟΓΙΣΕ TYPOSE_PINAKA (C);\n\n       /* Κλήση της συνάρτησης */\n       X:=ATHRISMA_DIAGONIOY (C); \n       ΤΥΠΩΣΕ(\"TO ΑΘΡΟΙΣΜΑ ΤΩΝ ΣΤΟΙΧΕΙΩΝ ΔΙΑΓΩΝΙΟΥ ΤΟΥ C: \", X, EOLN);\n\n        ΥΠΟΛΟΓΙΣΕ VRES_MAX(C,%Max);\n        ΤΥΠΩΣΕ (\"ΤΑ ΜΕΓΙΣΤΑ ΚΑΘΕ ΓΡΑΜΜΗΣ ΤΟΥ ΠΙΝΑΚΑ C EINAI: \");\n        ΓΙΑ I:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n         \tΤΥΠΩΣΕ (Max[I], \" \")    \n        ΓΙΑ-ΤΕΛΟΣ  \nΤΕΛΟΣ /* κυρίως πρόγραμμα  */\n", "input": "1 2 3 4 5 6 7 8 9 9 8 7 6 5 4 3 2 1"}, "Bubble sort — Εβδ. 9": {"code": "ΑΛΓΟΡΙΘΜΟΣ BUBBLE_SORT\nΣΤΑΘΕΡΕΣ\n  N = 6;\nΔΕΔΟΜΕΝΑ\n  P: ARRAY [1..N] OF INTEGER;\n  I, K, TEMP: INTEGER;\nΑΡΧΗ\n  ΓΙΑ I := 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n    ΤΥΠΩΣΕ (\"Δώσε τον \", I, \"ο αριθμό: \");\n    ΔΙΑΒΑΣΕ (P[I])\n  ΓΙΑ-ΤΕΛΟΣ;\n  ΓΙΑ I := 1 ΕΩΣ N-1 ΕΠΑΝΑΛΑΒΕ\n    ΓΙΑ K := N ΕΩΣ I+1 ΜΕ ΒΗΜΑ -1 ΕΠΑΝΑΛΑΒΕ\n      ΕΑΝ (P[K] < P[K-1]) ΤΟΤΕ\n        TEMP := P[K];\n        P[K] := P[K-1];\n        P[K-1] := TEMP\n      ΕΑΝ-ΤΕΛΟΣ\n    ΓΙΑ-ΤΕΛΟΣ\n  ΓΙΑ-ΤΕΛΟΣ;\n  ΤΥΠΩΣΕ (\"Ταξινομημένος πίνακας: \");\n  ΓΙΑ I := 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n    ΤΥΠΩΣΕ (P[I], \" \")\n  ΓΙΑ-ΤΕΛΟΣ;\n  ΤΥΠΩΣΕ (EOLN)\nΤΕΛΟΣ\n", "input": "3 2 8 7 5 1"}, "Εξάσκηση: βρες τα λάθη (σύνταξη)": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΛΑΘΗ1\nΔΕΔΟΜΕΝΑ\n  I, S: INTEGER;\nΑΡΧΗ\n  S := 0;\n  ΓΙΑ I := 1 ΕΩΣ 10 ΕΠΑΝΑΛΑΒΕ\n    S := S + I\n  ΤΥΠΩΣΕ (S);\n  ΕΑΝ S = 55 ΑΛΛΙΩΣ\n    ΓΡΑΨΕ (\"σωστό\")\n  ΕΑΝ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": ""}, "Εξάσκηση: βρες τα λάθη (τύποι, δηλώσεις)": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΛΑΘΗ2\nΣΤΑΘΕΡΕΣ\n  N = 5;\nΔΕΔΟΜΕΝΑ\n  I, S: INTEGER;\n  X: REAL;\n  P: ARRAY [1..N] OF INTEGER;\nΑΡΧΗ\n  S := 0;\n  ΓΙΑ I := 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n    P[I] := I * 2;\n    S := S + P[I]\n  ΓΙΑ-ΤΕΛΟΣ;\n  X := S / 2;\n  S := X;\n  ΤΥΠΩΣΕ (Y);\n  P[0] := 1;\n  ΕΝΟΣΩ (S > 0) ΕΠΑΝΑΛΑΒΕ\n    ΤΥΠΩΣΕ (S)\n  ΕΝΟΣΩ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": ""}, "Εξάσκηση: σφάλμα εκτέλεσης (όρια πίνακα)": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΛΑΘΗ3\nΔΕΔΟΜΕΝΑ\n  A: ARRAY [1..3] OF INTEGER;\n  I: INTEGER;\nΑΡΧΗ\n  ΓΙΑ I := 1 ΕΩΣ 4 ΕΠΑΝΑΛΑΒΕ\n    A[I] := I * 2;\n    ΤΥΠΩΣΕ (A[I], EOLN)\n  ΓΙΑ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": ""}, "Εξάσκηση: Bayes — τεστ COVID-19 (n διαδοχικά τεστ)": {"code": "ΑΛΓΟΡΙΘΜΟΣ COVID_BAYES\nΣΤΑΘΕΡΕΣ\n  P0 = 0.01;      /* επιπολασμός (προηγούμενη πιθανότητα) */\n  SENS = 0.95;    /* ευαισθησία  P(Θ|Υ)  */\n  SPEC = 0.98;    /* ειδικότητα  P(Α|Ν)  */\nΔΕΔΟΜΕΝΑ\n  N, I, TYPOS: INTEGER;\n  P, PTEST: REAL;\nΑΡΧΗ\n  ΤΥΠΩΣΕ (\"Τύπος (1 = θετικά τεστ, 2 = αρνητικά τεστ): \");\n  ΔΙΑΒΑΣΕ (TYPOS);\n  ΤΥΠΩΣΕ (\"Πλήθος διαδοχικών τεστ n: \");\n  ΔΙΑΒΑΣΕ (N);\n  P := P0;\n  ΓΙΑ I := 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n    ΕΑΝ TYPOS = 1 ΤΟΤΕ\n      /* P(Θ|Υ) = P(Υ|Θ)·P / [P(Υ|Θ)·P + P(Υ|Α)·(1−P)],  P(Υ|Α) = 1−SPEC */\n      PTEST := SENS * P + (1 - SPEC) * (1 - P);\n      P := SENS * P / PTEST\n    ΑΛΛΙΩΣ\n      /* P(Θ|Ν) = P(Ν|Θ)·P / [P(Ν|Θ)·P + P(Ν|Α)·(1−P)],  P(Ν|Θ) = 1−SENS */\n      PTEST := (1 - SENS) * P + SPEC * (1 - P);\n      P := (1 - SENS) * P / PTEST\n    ΕΑΝ-ΤΕΛΟΣ;\n    ΤΥΠΩΣΕ (\"Μετά το τεστ \", I, \": P(νόσος) = \", P, EOLN)\n  ΓΙΑ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": "1 3"}, "Λίστες: ταξινομημένη εισαγωγή κόμβων — Εβδ. 26": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΤΑΞΙΝΟΜΗΜΕΝΗ_ΛΙΣΤΑ\nΤΥΠΟΙ\n  ΚΟΜΒΟΣ:\n    ΤΙΜΗ: INTEGER;\n    ΕΠΟΜΕΝΟΣ: POINTER[ΚΟΜΒΟΣ];\nΔΕΔΟΜΕΝΑ\n  ΚΕΦΑΛΗ, ΝΕΟΣ, CUR, PRE: POINTER[ΚΟΜΒΟΣ];\n  X, K: INTEGER;\nΑΡΧΗ\n  ΚΕΦΑΛΗ := NIL;\n  ΓΙΑ K := 1 ΕΩΣ 5 ΕΠΑΝΑΛΑΒΕ\n    ΔΙΑΒΑΣΕ (X);\n    ΥΠΟΛΟΓΙΣΕ ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ (ΝΕΟΣ);\n    ΝΕΟΣ^.ΤΙΜΗ := X;\n    CUR := ΚΕΦΑΛΗ;\n    PRE := NIL;\n    /* βρες τη θέση εισαγωγής */\n    ΕΝΟΣΩ (CUR <> NIL) AND (CUR^.ΤΙΜΗ < X) ΕΠΑΝΑΛΑΒΕ\n      PRE := CUR;\n      CUR := CUR^.ΕΠΟΜΕΝΟΣ\n    ΕΝΟΣΩ-ΤΕΛΟΣ;\n    ΝΕΟΣ^.ΕΠΟΜΕΝΟΣ := CUR;\n    ΕΑΝ PRE = NIL ΤΟΤΕ\n      ΚΕΦΑΛΗ := ΝΕΟΣ\n    ΑΛΛΙΩΣ\n      PRE^.ΕΠΟΜΕΝΟΣ := ΝΕΟΣ\n    ΕΑΝ-ΤΕΛΟΣ\n  ΓΙΑ-ΤΕΛΟΣ;\n  ΤΥΠΩΣΕ (\"Ταξινομημένη λίστα: \");\n  CUR := ΚΕΦΑΛΗ;\n  ΕΝΟΣΩ CUR <> NIL ΕΠΑΝΑΛΑΒΕ\n    ΤΥΠΩΣΕ (CUR^.ΤΙΜΗ, \" \");\n    CUR := CUR^.ΕΠΟΜΕΝΟΣ\n  ΕΝΟΣΩ-ΤΕΛΟΣ;\n  ΤΥΠΩΣΕ (EOLN)\nΤΕΛΟΣ\n", "input": "5 2 8 1 9"}, "Στοίβα με δείκτες (push / pop) — Εβδ. 27": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΣΤΟΙΒΑ\nΤΥΠΟΙ\n  ΚΟΜΒΟΣ:\n    ΤΙΜΗ: INTEGER;\n    ΚΑΤΩ: POINTER[ΚΟΜΒΟΣ];\nΔΕΔΟΜΕΝΑ\n  ΚΟΡΥΦΗ, Τ: POINTER[ΚΟΜΒΟΣ];\n  I: INTEGER;\nΑΡΧΗ\n  ΚΟΡΥΦΗ := NIL;\n  /* push των 10, 20, 30 */\n  ΓΙΑ I := 1 ΕΩΣ 3 ΕΠΑΝΑΛΑΒΕ\n    ΥΠΟΛΟΓΙΣΕ ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ (Τ);\n    Τ^.ΤΙΜΗ := I * 10;\n    Τ^.ΚΑΤΩ := ΚΟΡΥΦΗ;\n    ΚΟΡΥΦΗ := Τ\n  ΓΙΑ-ΤΕΛΟΣ;\n  /* pop μέχρι να αδειάσει */\n  ΕΝΟΣΩ ΚΟΡΥΦΗ <> NIL ΕΠΑΝΑΛΑΒΕ\n    ΤΥΠΩΣΕ (\"pop: \", ΚΟΡΥΦΗ^.ΤΙΜΗ, EOLN);\n    ΚΟΡΥΦΗ := ΚΟΡΥΦΗ^.ΚΑΤΩ\n  ΕΝΟΣΩ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": ""}};
+const EXAMPLES={"Fibonacci — Εβδ. 7": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΕΠAN_ΥΠΟΛ_ΑΚΟΛΟΥΘΙΑΣ_FIBONACCI\nΔΕΔΟΜΕΝΑ\n\tI, N, F, F2: INTEGER;\n\nΑΡΧΗ\nΕΠΑΝΑΛΑΒΕ\n\tΤΥΠΩΣΕ (\"ΔΩΣΕ ΘΕΤΙΚΟ ΑΚΕΡΑΙΟ ΑΡΙΘΜΟ <=20: \");\n\tΔΙΑΒΑΣΕ (N);\n\tΕΑΝ ((N>20) OR (N<=0)) ΤΟΤΕ\n\t\tΤΥΠΩΣΕ(\"ΑΡΙΘΜΟΣ ΕΚΤΟΣ ΟΡΙΩΝ ΣΤΗΝ ΕΙΣΟΔΟ.\")\t\n\tΕΑΝ-ΤΕΛΟΣ\n/* Αμυντικός προγραμματισμός. Εδώ προσπαθούμε να εξασφαλίσουμε ότι ο αριθμός Ν του οποίου θα υπολογίσουμε το Ν-οστό όρο είναι μεταξύ 1 έως και 20 */\nΜΕΧΡΙ ((N <= 20) AND (N > 0)) \n\nF:=0; \nF2:=1;\nΓΙΑ I:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ /* Εκτέλεσε την επαναληπτική διαδικασία */\n\tF:= F+F2;\n\tF2:=F-F2\nΓΙΑ-ΤΕΛΟΣ\nΤΥΠΩΣΕ (\"O \", N,\"-ΟΣ ΟΡΟΣ ΤΗΣ ΑΚΟΛΟΥΘΙΑΣ FIBONACCI ΕΙΝΑΙ: \", F)\nΤΕΛΟΣ\n", "input": "10"}, "Δύναμη με αναδρομή — Εβδ. 9": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΔΥΝΑΜΗ \n         \nΔΕΔΟΜΕΝΑ\n \tM, N: INTEGER;\n\t\nΣΥΝΑΡΤΗΣΗ DYNAMI_TYPE1(a,b): INTEGER\nΔΙΕΠΑΦΗ\n\tΕΙΣΟΔΟΣ\n\t\ta,b: INTEGER;\n\t\nΑΡΧΗ\n\tΕΑΝ (b=0) ΤΟΤΕ \n\t\tDYNAMI_TYPE1:=1\n\tΑΛΛΙΩΣ\n\t\tΕΑΝ (b=1) ΤΟΤΕ \n\t\t\tDYNAMI_TYPE1:=a\n\t\tΑΛΛΙΩΣ \n\t\t\tDYNAMI_TYPE1:= DYNAMI_TYPE1 (a,(b DIV 2))* DYNAMI_TYPE1 (a,((b+1) DIV 2))\n\t\tΕΑΝ-ΤΕΛΟΣ\n\tΕΑΝ-ΤΕΛΟΣ\nΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ\n\n\nΑΡΧΗ \t\t/* κυρίως πρόγραμμα */\n\tΤΥΠΩΣΕ (\"ΔΩΣΕ ΑΚΕΡΑΙΟ ΑΡΙΘΜΟ ΩΣ ΒΑΣΗ: \");\n\tΔΙΑΒΑΣΕ (M);  \t\t/* Ανάγνωση του όρου που θέλουμε να αποτελέσει την βάση */\n\tΕΠΑΝΑΛΑΒΕ \n\t\tΤΥΠΩΣΕ (\"ΔΩΣΕ ΑΚΕΡΑΙΟ ΑΡΙΘΜΟ >= 0 ΩΣ ΕΚΘΕΤΗ: \");\n\t\tΔΙΑΒΑΣΕ (N);  /* Ανάγνωση του όρου που θέλουμε να αποτελέσει εκθέτη */\n\t\tΕΑΝ (N<0) ΤΟΤΕ\n\t\t\tΤΥΠΩΣΕ(\"ΑΡΙΘΜΟΣ ΕΚΤΟΣ ΟΡΙΩΝ ΣΤΗΝ ΕΙΣΟΔΟ\", EOLN)\n\t\tΕΑΝ-ΤΕΛΟΣ\n\tΜΕΧΡΙ (N >= 0); \n\tΤΥΠΩΣΕ(DYNAMI_TYPE1(M, N)) \nΤΕΛΟΣ \t\t/* κυρίως πρόγραμμα */\n", "input": "2 10"}, "Μέγιστα με απαλοιφή γραμμών/στηλών — Εβδ. 6": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΜΕΓΙΣΤΟ\nΣΤΑΘΕΡΕΣ\n\tN=3, M=4, T=12;\nΔΕΔΟΜΕΝΑ\nI,K,MAX,ROW,COL: INTEGER;\n \nP: ARRAY [1..T] OF INTEGER;\n/* P είναι ο αρχικός μονοδιάστατος πίνακας */\nAR: ARRAY[1..M,1..N] OF INTEGER; \n/* AR είναι ο δισδιάστατος πίνακας όπου αποθηκεύονται τελικά τα στοιχεία */\nEXCLUDED_ROW: ARRAY[1..M] OF BOOLEAN; \t\n/* Περιέχει την κατάσταση των γραμμών δείχνει αν είναι απαγορευμένες ή όχι */ \nEXCLUDED_COL: ARRAY[1..N] OF BOOLEAN; \n/* Περιέχει την κατάσταση των στηλών δείχνει αν είναι απαγορευμένες ή όχι */ \n\nΑΡΧΗ\n\n\t/* Εισαγωγή στο μονοδιάστατο πίνακα P με αμυντικό προγραμματισμό */\n\tΤΥΠΩΣΕ (\"Δώσε τιμή στο πρώτο στοιχείο του πίνακα\");\n\tΔΙΑΒΑΣΕ (P[1]); /* Επειδή αν Κ και Ι ισούνται με 1, τότε θα συγκρίνει με τον εαυτό του */\n\tI:=2;\n\tΕΝΟΣΩ (I<=M*N) ΕΠΑΝΑΛΑΒΕ\n\t\tΤΥΠΩΣΕ (\"Δώσε τιμή για τον πίνακα\");\n\t\tΔΙΑΒΑΣΕ (P[I]); /* Σύγκρινε το εισαγόμενο με τα στοιχεία του πίνακα */\n\t\tK:=1;\n\t\tΕΝΟΣΩ (K<=I-1) ΕΠΑΝΑΛΑΒΕ \n\t\t\tΕΑΝ (P[I]=P[K]) ΤΟΤΕ\n\t\t\t\tΤΥΠΩΣΕ(\"ΔΩΣΑΤΕ ΙΔΙΟ ΑΡΙΘΜΟ. ΔΩΣΤΕ ΞΑΝΑ ΑΡΙΘΜΟ.\");\n\t\t\t\tI:=I-1;\n\t\t\t\tK:=I /* K:=I για να βγει από την εσωτερική επαναληπτική δομή (ΕΝΟΣΩ-ΕΠΑΝΑΛΑΒΕ) αν βρεθεί ο ίδιος αριθμός */\n\t\t\tΕΑΝ-ΤΕΛΟΣ\n\t\t\tK:=K+1\n\t\tΕΝΟΣΩ-ΤΕΛΟΣ \n\tI:=I+1\n\tΕΝΟΣΩ-ΤΕΛΟΣ\n\n\n\n\t/* Ακολουθεί η εισαγωγή από το μονοδιάστατο πίνακα P στο δισδιάστατο πίνακα AR. Η διαίρεση (Ι-1)DIV Ν έχει σαν αποτέλεσμα το ακέραιο μέρος του πηλίκου */\n\tΓΙΑ I:=1 ΕΩΣ M*N ΕΠΑΝΑΛΑΒΕ\n\t\tK:=(I-1)DIV N;\n\t\tAR[K+1,I-K*N]:=P[I]\n\tΓΙΑ-ΤΕΛΟΣ\n\t/* Αρχικοποίηση των πινάκων κατάστασης γραμμών και στηλών */\n\tΓΙΑ I:=1 ΕΩΣ M ΕΠΑΝΑΛΑΒΕ\n\t\tEXCLUDED_ROW[I]:=FALSE\n\tΓΙΑ-ΤΕΛΟΣ \n\tΓΙΑ I:=1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n\t\tEXCLUDED_COL[I]:=FALSE\n\tΓΙΑ-ΤΕΛΟΣ \n\tMAX:= AR[1,1]; /* ΜΑΧ γίνεται ίσο με τον ελάχιστο integer. Εύρεση του Μέγιστου όλου του Πίνακα */\n\tΓΙΑ I:=1 ΕΩΣ M ΕΠΑΝΑΛΑΒΕ\n\t\tΓΙΑ K:=1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n\t\t\tΕΑΝ (MAX<AR[I,K]) ΤΟΤΕ\n\t\t\t\tMAX:=AR[I,K];\n\t\t\t\tROW:=I;\n\t\t\t\tCOL:=K\n\t\t\tΕΑΝ-ΤΕΛΟΣ\n\t\tΓΙΑ-ΤΕΛΟΣ\n\tΓΙΑ-ΤΕΛΟΣ\n\tΤΥΠΩΣΕ(\"MΕΓΙΣΤΟΣ: \",MAX);\n\t/* Μαρκάρισμα της γραμμής και της στήλης του μέγιστου */\n\tEXCLUDED_ROW[ROW]:=TRUE;\n\tEXCLUDED_COL[COL]:=TRUE;\n\t/* Εφαρμογή της μεθόδου εύρεσης των μεγίστων μέσω απαλοιφής γραμμών και στηλών. Όταν θα έχουν βρεθεί όλα τα μέγιστα το MAX θα παραμείνει ίσο με -32768 και δε θα πάρει άλλη τιμή. */\n\tΕΝΟΣΩ (MAX<>-32768) ΕΠΑΝΑΛΑΒΕ\n\t\tMAX:=-32768;\n\t\tΓΙΑ I:=1 ΕΩΣ M ΕΠΑΝΑΛΑΒΕ\n\t\t\tΓΙΑ K:=1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n\t\t\t\tΕΑΝ ((MAX<AR[I,K]) AND (EXCLUDED_ROW[I]=FALSE) AND (EXCLUDED_COL[K]=FALSE)) ΤΟΤΕ\n\t\t\t\t\tMAX:=AR[I,K];\n\t\t\t\t\tROW:=I;\n\t\t\t\t\tCOL:=K\n\t\t\t\tΕΑΝ-ΤΕΛΟΣ\n\t\t\tΓΙΑ-ΤΕΛΟΣ\n\t\tΓΙΑ-ΤΕΛΟΣ\n\t\t/* Εάν δεν έχουμε βρει όλα τα μέγιστα εμφάνισε την τιμή του MAX */\n\t\tΕΑΝ (MAX<>-32768) ΤΟΤΕ\n\t\t\tΤΥΠΩΣΕ(\"MΕΓΙΣΤΟΣ: \",MAX);\n\t\t\tEXCLUDED_ROW[ROW]:=TRUE;\n\t\t\tEXCLUDED_COL[COL]:=TRUE\n\t\tΕΑΝ-ΤΕΛΟΣ\n\tΕΝΟΣΩ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": "5 3 9 1 7 2 8 4 6 10 11 12"}, "Υποπρογράμματα και πίνακες — Εβδ. 8": {"code": "ΑΛΓΟΡΙΘΜΟΣ YΠΟΠΡΟΓΡΑΜΜΑΤΑ\nΣΤΑΘΕΡΕΣ\nΝ = 3;\nΔΕΔΟΜΕΝΑ\n \tΑ:ARRAY [1..N, 1..N] OF INTEGER;\n             Β:ARRAY [1..N, 1..N] OF INTEGER;\n             C:ARRAY [1..N, 1..N] OF INTEGER;\n             X, Ι: INTEGER;    \n                                     /* Χ η μεταβλητή για το αποτέλεσμα της συνάρτησης  VRES_MAX*/\n                                     /* Ι η μεταβλητή για την διαπέραση του πίνακα Max  */\nMax: ARRAY [1..N] OF INTEGER; /* Ο πίνακας με τις μέγιστες τιμές */\n\nΔΙΑΔΙΚΑΣΙΑ EISAGOGI_PINAKA (%Pinakas)\nΔΙΕΠΑΦΗ\n        ΕΙΣΟΔΟΣ\n             Pinakas: ARRAY[1..N, 1..N] OF INTEGER;\n        ΕΞΟΔΟΣ\n             Pinakas: ARRAY[1..N, 1..N] OF INTEGER;\nΔΕΔΟΜΕΝΑ /*   τοπικά, της διαδικασίας */\n    Ι, J: INTEGER;\nΑΡΧΗ  /* εντολές της διαδικασίας  */\nΓΙΑ Ι:= 1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ\nΓΙΑ J:= 1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ\nΤΥΠΩΣΕ (\"ΔΩΣΤΕ ΣΤΟΙΧΕΙΟ [\", I, \",\", J, \"]: \");\nΔΙΑΒΑΣΕ (Pinakas[I, J]);\nΓΙΑ-ΤΕΛΟΣ\n          ΓΙΑ-ΤΕΛΟΣ  \nΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ\n/* -------------------------------------------------------------------------- */\n\nΔΙΑΔΙΚΑΣΙΑ TYPOSE_PINAKA (Pinakas)\nΔΙΕΠΑΦΗ\n        ΕΙΣΟΔΟΣ\n             Pinakas: ARRAY[1..N, 1..N] OF INTEGER;\nΔΕΔΟΜΕΝΑ    /*   τοπικά, της διαδικασίας */\n    Ι, J: INTEGER;\nΑΡΧΗ   /* εντολές της διαδικασίας  */\nΓΙΑ Ι:= 1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ\nΓΙΑ J:= 1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ\nΤΥΠΩΣΕ (Pinakas[I, J], \" \")\n                       ΓΙΑ-ΤΕΛΟΣ;\n         /* Αλλαγή γραμμής ώστε ο πίνακας να\n              εμφανίζεται σε γραμμές και στήλες */\n          ΤΥΠΩΣΕ (EOLN)  \n          ΓΙΑ-ΤΕΛΟΣ  \nΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ\n/* -------------------------------------------------------------------------- */\nΔΙΑΔΙΚΑΣΙΑ ATHRISMA_PINAKON (Pin_1, Pin_2, %Pin_3)\nΔΙΕΠΑΦΗ\n        ΕΙΣΟΔΟΣ\n             Pin_1, Pin_2: ARRAY[1..N, 1..N] OF INTEGER;\n        ΕΞΟΔΟΣ\n             Pin_3: ARRAY[1..N, 1..N] OF INTEGER;\n\nΔΕΔΟΜΕΝΑ     /* τοπικά, της διαδικασίας */\n    I, J:INTEGER;\n\nΑΡΧΗ        /* εντολές της διαδικασίας */\n    ΓΙΑ I:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n     \tΓΙΑ J:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n        \t\tPin_3[I, J] := Pin_1[I,J]+Pin_2[I,J]\n     \tΓΙΑ-ΤΕΛΟΣ\n     ΓΙΑ-ΤΕΛΟΣ  \nΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ\n/* ----------------------------------------------------------- */\nΣΥΝΑΡΤΗΣΗ ATHRISMA_DIAGONIOY (Pinakas): INTEGER\nΔΙΕΠΑΦΗ\n        ΕΙΣΟΔΟΣ\n             Pinakas: ARRAY[1..N, 1..N] OF INTEGER;\n\nΔΕΔΟΜΕΝΑ    /* τοπικά, της συνάρτησης */\n    I, sum: INTEGER;\n\nΑΡΧΗ  \t   /* εντολές της συνάρτησης */\n  \tsum:=0;\n  \tΓΙΑ I:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n        \t\tsum:=sum+Pinakas[I,I]    \n  \tΓΙΑ-ΤΕΛΟΣ;  \n  \tATHRISMA_DIAGONIOY :=sum\nΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ\n/* -----------------------------------------------------------*/\nΔΙΑΔΙΚΑΣΙΑ VRES_MAX(Pin_1, %Pin_2)\nΔΙΕΠΑΦΗ\n        ΕΙΣΟΔΟΣ\n             Pin_1: ARRAY[1..N, 1..N] OF INTEGER;\n        ΕΞΟΔΟΣ\n             Pin_2: ARRAY[1..N] OF INTEGER;\n\nΔΕΔΟΜΕΝΑ     /* τοπικά, της διαδικασίας */\n    I, J:INTEGER;\nΑΡΧΗ        /* εντολές της διαδικασίας  */\n  \tΓΙΑ I:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n     \t\tPin_2[I]:=Pin_1[I,1];    /* αρχικοποίηση μέγιστου γραμμής Ι */ \n     \t\tΓΙΑ J:= 2 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n       \t\t\tΕΑΝ ( Pin_1[I,J] > Pin_2[I] ) ΤΟΤΕ\n          \t\t\t\tPin_2[I] := Pin_1[I,J]\n       \t\t\tΕΑΝ-ΤΕΛΟΣ\n     \t\tΓΙΑ-ΤΕΛΟΣ\n  \tΓΙΑ-ΤΕΛΟΣ  /* υπολογισμός μέγιστου κάθε γραμμής */ \nΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ\n/* -----------------------------------------------------------*/\n\nΑΡΧΗ \t\t/* κυρίως πρόγραμμα */\n      ΤΥΠΩΣΕ (\"ΔΩΣΤΕ ΑΚΕΡΑΙΟΥΣ ΓΙΑ ΤΟΝ ΠΙΝΑΚΑ A\", EOLN);\n      ΥΠΟΛΟΓΙΣΕ EISAGOGI_PINAKA (%A); /* Κλήση Διαδικασίας */\n      \n      ΤΥΠΩΣΕ (\"ΠΙΝΑΚΑΣ Α\", EOLN);\n      ΥΠΟΛΟΓΙΣΕ TYPOSE_PINAKA (A);\n      \n     ΤΥΠΩΣΕ (\"ΔΩΣΤΕ ΑΚΕΡΑΙΟΥΣ ΓΙΑ ΤΟΝ ΠΙΝΑΚΑ Β\", EOLN);\n      ΥΠΟΛΟΓΙΣΕ EISAGOGI_PINAKA (%Β);\n      \n      ΤΥΠΩΣΕ (\"ΠΙΝΑΚΑΣ Α\", EOLN);\n      ΥΠΟΛΟΓΙΣΕ TYPOSE_PINAKA (Β);\n\n      ΥΠΟΛΟΓΙΣΕ ATHRISMA_PINAKON (A, B, %C);\n      ΤΥΠΩΣΕ (\"ΠΙΝΑΚΑΣ C\", EOLN);\n      ΥΠΟΛΟΓΙΣΕ TYPOSE_PINAKA (C);\n\n       /* Κλήση της συνάρτησης */\n       X:=ATHRISMA_DIAGONIOY (C); \n       ΤΥΠΩΣΕ(\"TO ΑΘΡΟΙΣΜΑ ΤΩΝ ΣΤΟΙΧΕΙΩΝ ΔΙΑΓΩΝΙΟΥ ΤΟΥ C: \", X, EOLN);\n\n        ΥΠΟΛΟΓΙΣΕ VRES_MAX(C,%Max);\n        ΤΥΠΩΣΕ (\"ΤΑ ΜΕΓΙΣΤΑ ΚΑΘΕ ΓΡΑΜΜΗΣ ΤΟΥ ΠΙΝΑΚΑ C EINAI: \");\n        ΓΙΑ I:= 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n         \tΤΥΠΩΣΕ (Max[I], \" \")    \n        ΓΙΑ-ΤΕΛΟΣ  \nΤΕΛΟΣ /* κυρίως πρόγραμμα  */\n", "input": "1 2 3 4 5 6 7 8 9 9 8 7 6 5 4 3 2 1"}, "Bubble sort — Εβδ. 9": {"code": "ΑΛΓΟΡΙΘΜΟΣ BUBBLE_SORT\nΣΤΑΘΕΡΕΣ\n  N = 6;\nΔΕΔΟΜΕΝΑ\n  P: ARRAY [1..N] OF INTEGER;\n  I, K, TEMP: INTEGER;\nΑΡΧΗ\n  ΓΙΑ I := 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n    ΤΥΠΩΣΕ (\"Δώσε τον \", I, \"ο αριθμό: \");\n    ΔΙΑΒΑΣΕ (P[I])\n  ΓΙΑ-ΤΕΛΟΣ;\n  ΓΙΑ I := 1 ΕΩΣ N-1 ΕΠΑΝΑΛΑΒΕ\n    ΓΙΑ K := N ΕΩΣ I+1 ΜΕ ΒΗΜΑ -1 ΕΠΑΝΑΛΑΒΕ\n      ΕΑΝ (P[K] < P[K-1]) ΤΟΤΕ\n        TEMP := P[K];\n        P[K] := P[K-1];\n        P[K-1] := TEMP\n      ΕΑΝ-ΤΕΛΟΣ\n    ΓΙΑ-ΤΕΛΟΣ\n  ΓΙΑ-ΤΕΛΟΣ;\n  ΤΥΠΩΣΕ (\"Ταξινομημένος πίνακας: \");\n  ΓΙΑ I := 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n    ΤΥΠΩΣΕ (P[I], \" \")\n  ΓΙΑ-ΤΕΛΟΣ;\n  ΤΥΠΩΣΕ (EOLN)\nΤΕΛΟΣ\n", "input": "3 2 8 7 5 1"}, "Εξάσκηση: βρες τα λάθη (σύνταξη)": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΛΑΘΗ1\nΔΕΔΟΜΕΝΑ\n  I, S: INTEGER;\nΑΡΧΗ\n  S := 0;\n  ΓΙΑ I := 1 ΕΩΣ 10 ΕΠΑΝΑΛΑΒΕ\n    S := S + I\n  ΤΥΠΩΣΕ (S);\n  ΕΑΝ S = 55 ΑΛΛΙΩΣ\n    ΓΡΑΨΕ (\"σωστό\")\n  ΕΑΝ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": ""}, "Εξάσκηση: βρες τα λάθη (τύποι, δηλώσεις)": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΛΑΘΗ2\nΣΤΑΘΕΡΕΣ\n  N = 5;\nΔΕΔΟΜΕΝΑ\n  I, S: INTEGER;\n  X: REAL;\n  P: ARRAY [1..N] OF INTEGER;\nΑΡΧΗ\n  S := 0;\n  ΓΙΑ I := 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n    P[I] := I * 2;\n    S := S + P[I]\n  ΓΙΑ-ΤΕΛΟΣ;\n  X := S / 2;\n  S := X;\n  ΤΥΠΩΣΕ (Y);\n  P[0] := 1;\n  ΕΝΟΣΩ (S > 0) ΕΠΑΝΑΛΑΒΕ\n    ΤΥΠΩΣΕ (S)\n  ΕΝΟΣΩ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": ""}, "Εξάσκηση: σφάλμα εκτέλεσης (όρια πίνακα)": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΛΑΘΗ3\nΔΕΔΟΜΕΝΑ\n  A: ARRAY [1..3] OF INTEGER;\n  I: INTEGER;\nΑΡΧΗ\n  ΓΙΑ I := 1 ΕΩΣ 4 ΕΠΑΝΑΛΑΒΕ\n    A[I] := I * 2;\n    ΤΥΠΩΣΕ (A[I], EOLN)\n  ΓΙΑ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": ""}, "Εξάσκηση: Bayes — τεστ COVID-19 (n διαδοχικά τεστ)": {"code": "ΑΛΓΟΡΙΘΜΟΣ COVID_BAYES\nΣΤΑΘΕΡΕΣ\n  P0 = 0.01;      /* επιπολασμός (προηγούμενη πιθανότητα) */\n  SENS = 0.95;    /* ευαισθησία  P(Θ|Υ)  */\n  SPEC = 0.98;    /* ειδικότητα  P(Α|Ν)  */\nΔΕΔΟΜΕΝΑ\n  N, I, TYPOS: INTEGER;\n  P, PTEST: REAL;\nΑΡΧΗ\n  ΤΥΠΩΣΕ (\"Τύπος (1 = θετικά τεστ, 2 = αρνητικά τεστ): \");\n  ΔΙΑΒΑΣΕ (TYPOS);\n  ΤΥΠΩΣΕ (\"Πλήθος διαδοχικών τεστ n: \");\n  ΔΙΑΒΑΣΕ (N);\n  P := P0;\n  ΓΙΑ I := 1 ΕΩΣ N ΕΠΑΝΑΛΑΒΕ\n    ΕΑΝ TYPOS = 1 ΤΟΤΕ\n      /* P(Θ|Υ) = P(Υ|Θ)·P / [P(Υ|Θ)·P + P(Υ|Α)·(1−P)],  P(Υ|Α) = 1−SPEC */\n      PTEST := SENS * P + (1 - SPEC) * (1 - P);\n      P := SENS * P / PTEST\n    ΑΛΛΙΩΣ\n      /* P(Θ|Ν) = P(Ν|Θ)·P / [P(Ν|Θ)·P + P(Ν|Α)·(1−P)],  P(Ν|Θ) = 1−SENS */\n      PTEST := (1 - SENS) * P + SPEC * (1 - P);\n      P := (1 - SENS) * P / PTEST\n    ΕΑΝ-ΤΕΛΟΣ;\n    ΤΥΠΩΣΕ (\"Μετά το τεστ \", I, \": P(νόσος) = \", P, EOLN)\n  ΓΙΑ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": "1 3"}, "Λίστες: ταξινομημένη εισαγωγή κόμβων — Εβδ. 26": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΤΑΞΙΝΟΜΗΜΕΝΗ_ΛΙΣΤΑ\nΤΥΠΟΙ\n  ΚΟΜΒΟΣ:\n    ΤΙΜΗ: INTEGER;\n    ΕΠΟΜΕΝΟΣ: POINTER[ΚΟΜΒΟΣ];\nΔΕΔΟΜΕΝΑ\n  ΚΕΦΑΛΗ, ΝΕΟΣ, CUR, PRE: POINTER[ΚΟΜΒΟΣ];\n  X, K: INTEGER;\nΑΡΧΗ\n  ΚΕΦΑΛΗ := NIL;\n  ΓΙΑ K := 1 ΕΩΣ 5 ΕΠΑΝΑΛΑΒΕ\n    ΔΙΑΒΑΣΕ (X);\n    ΥΠΟΛΟΓΙΣΕ ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ (ΝΕΟΣ);\n    ΝΕΟΣ^.ΤΙΜΗ := X;\n    CUR := ΚΕΦΑΛΗ;\n    PRE := NIL;\n    /* βρες τη θέση εισαγωγής */\n    ΕΝΟΣΩ (CUR <> NIL) AND (CUR^.ΤΙΜΗ < X) ΕΠΑΝΑΛΑΒΕ\n      PRE := CUR;\n      CUR := CUR^.ΕΠΟΜΕΝΟΣ\n    ΕΝΟΣΩ-ΤΕΛΟΣ;\n    ΝΕΟΣ^.ΕΠΟΜΕΝΟΣ := CUR;\n    ΕΑΝ PRE = NIL ΤΟΤΕ\n      ΚΕΦΑΛΗ := ΝΕΟΣ\n    ΑΛΛΙΩΣ\n      PRE^.ΕΠΟΜΕΝΟΣ := ΝΕΟΣ\n    ΕΑΝ-ΤΕΛΟΣ\n  ΓΙΑ-ΤΕΛΟΣ;\n  ΤΥΠΩΣΕ (\"Ταξινομημένη λίστα: \");\n  CUR := ΚΕΦΑΛΗ;\n  ΕΝΟΣΩ CUR <> NIL ΕΠΑΝΑΛΑΒΕ\n    ΤΥΠΩΣΕ (CUR^.ΤΙΜΗ, \" \");\n    CUR := CUR^.ΕΠΟΜΕΝΟΣ\n  ΕΝΟΣΩ-ΤΕΛΟΣ;\n  ΤΥΠΩΣΕ (EOLN)\nΤΕΛΟΣ\n", "input": "5 2 8 1 9"}, "Στοίβα με δείκτες (push / pop) — Εβδ. 27": {"code": "ΑΛΓΟΡΙΘΜΟΣ ΣΤΟΙΒΑ\nΤΥΠΟΙ\n  ΚΟΜΒΟΣ:\n    ΤΙΜΗ: INTEGER;\n    ΚΑΤΩ: POINTER[ΚΟΜΒΟΣ];\nΔΕΔΟΜΕΝΑ\n  ΚΟΡΥΦΗ, Τ: POINTER[ΚΟΜΒΟΣ];\n  I: INTEGER;\nΑΡΧΗ\n  ΚΟΡΥΦΗ := NIL;\n  /* push των 10, 20, 30 */\n  ΓΙΑ I := 1 ΕΩΣ 3 ΕΠΑΝΑΛΑΒΕ\n    ΥΠΟΛΟΓΙΣΕ ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ (Τ);\n    Τ^.ΤΙΜΗ := I * 10;\n    Τ^.ΚΑΤΩ := ΚΟΡΥΦΗ;\n    ΚΟΡΥΦΗ := Τ\n  ΓΙΑ-ΤΕΛΟΣ;\n  /* pop μέχρι να αδειάσει */\n  ΕΝΟΣΩ ΚΟΡΥΦΗ <> NIL ΕΠΑΝΑΛΑΒΕ\n    ΤΥΠΩΣΕ (\"pop: \", ΚΟΡΥΦΗ^.ΤΙΜΗ, EOLN);\n    ΚΟΡΥΦΗ := ΚΟΡΥΦΗ^.ΚΑΤΩ\n  ΕΝΟΣΩ-ΤΕΛΟΣ\nΤΕΛΟΣ\n", "input": ""}};
 // ===== Διεπαφή & debugger =====
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const src=$('#src'),gut=$('#gut'),hl=$('#hl'),con=$('#console');
@@ -1036,4 +1225,443 @@ const _rt=renderTrace;renderTrace=function(){_rt();if(!trace.length)return;const
 (function(){const a=LS.get('psk_auto');if(a){try{const o=JSON.parse(a);if(o&&o.code&&o.code.trim()){src.value=o.code;$('#preIn').value=o.input||'';}}catch(e){}}
   compile();renderProblems();renderGutter();renderC();renderVars();renderTrace();setBtns();syncHl();})();
 
-</script></body></html>
+</script>
+<script>
+// ===== IDE: διάταξη, Monaco (ο επεξεργαστής του VS Code), πλήκτρα VS Code =====
+{
+const MON='https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/';
+const root=document.documentElement, body=document.body;
+const isMac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'');
+let editor=null, model=null, M=null, bpCol=null, runCol=null, hovCol=null, setting=false;
+
+// χωρίς πεδίο προκαταχωρημένης εισόδου: οι τιμές δίνονται όταν τις ζητά το πρόγραμμα
+Object.defineProperty($('#preIn'),'value',{configurable:true,get:()=>'',set:()=>{}});
+
+// ---------- προτιμήσεις διάταξης ----------
+const pref=(()=>{try{return JSON.parse(LS.get('psk_ui')||'{}')||{};}catch(e){return {};}})();
+const savePref=()=>LS.set('psk_ui',JSON.stringify(pref));
+if(pref.sw)root.style.setProperty('--sw',pref.sw+'px');
+if(pref.ph)root.style.setProperty('--ph',pref.ph+'px');
+if(pref.noside===true||(pref.noside===undefined&&innerWidth<760))body.classList.add('noside');
+if(pref.nopanel)body.classList.add('nopanel');
+
+const kbdLabel=s=>isMac?s.replace(/Ctrl\+/g,'⌘').replace(/Shift\+/g,'⇧').replace(/Alt\+/g,'⌥'):s;
+const kbdHtml=s=>s.split(' / ').map(p=>p.split(' ').map(x=>`<kbd>${esc(kbdLabel(x))}</kbd>`).join(' ')).join(' <span class="muted">/</span> ');
+$$('kbd[data-k]').forEach(k=>k.textContent=kbdLabel(k.dataset.k));
+
+// ---------- προβολές πλευρικής στήλης & κάτω πάνελ ----------
+const VIEWS={files:['vFiles','Αρχεία'],debug:['vDebug','Εκτέλεση και αποσφαλμάτωση'],dict:['vDict','Λεξικό όρων'],keys:['vKeys','Συντομεύσεις πληκτρολογίου']};
+let curView='files';
+const setSide=on=>{body.classList.toggle('noside',!on);pref.noside=!on;savePref();};
+const openView=(v,toggle)=>{
+  if(toggle&&curView===v&&!body.classList.contains('noside')){setSide(false);return;}
+  curView=v;setSide(true);
+  $$('.act button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  for(const [k,[id]] of Object.entries(VIEWS))$('#'+id).classList.toggle('on',k===v);
+  $('#sideTitle').textContent=VIEWS[v][1];
+  if(v==='dict')renderDict();if(v==='keys')renderKeys();if(v==='files')renderFiles();};
+$$('.act button[data-v]').forEach(b=>b.onclick=()=>openView(b.dataset.v,true));
+$('#bSideClose').onclick=()=>setSide(false);
+const setPanel=on=>{body.classList.toggle('nopanel',!on);if(!on)body.classList.remove('maxpanel');pref.nopanel=!on;savePref();};
+let curPane='pCon';
+const openPanel=id=>{setPanel(true);curPane=id;$$('.tab[data-p]').forEach(t=>t.classList.toggle('on',t.dataset.p===id));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===id));};
+const togglePane=id=>{if(!body.classList.contains('nopanel')&&curPane===id)setPanel(false);else openPanel(id);};
+showTab=function(id){if(id==='pDic'){openView('dict');return;}if(id==='pVar'){openView('debug');return;}openPanel(id);};
+$$('.tab[data-p]').forEach(t=>t.onclick=()=>openPanel(t.dataset.p));
+$('#bPClose').onclick=()=>setPanel(false);
+$('#bPMax').onclick=()=>body.classList.toggle('maxpanel');
+
+// ---------- αλλαγή μεγέθους με σύρσιμο ----------
+const drag=(el,cb)=>el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('drag');
+  const mv=ev=>cb(ev);const up=()=>{el.classList.remove('drag');el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);savePref();};
+  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);});
+drag($('#rsz'),e=>{const w=Math.round(Math.max(180,Math.min(600,e.clientX-48)));pref.sw=w;root.style.setProperty('--sw',w+'px');});
+drag($('#rszh'),e=>{const r=$('.center').getBoundingClientRect();const h=Math.round(Math.max(90,Math.min(r.height-110,r.bottom-e.clientY)));pref.ph=h;root.style.setProperty('--ph',h+'px');});
+
+// ---------- κουμπί εκτέλεσης, κατάσταση αποσφαλμάτωσης ----------
+const PLAY='<svg class="i" viewBox="0 0 16 16"><path d="M4.5 2.5v11l9-5.5z" fill="currentColor"/></svg>';
+const dbgDefault=$('#dbgInfo').innerHTML;
+const _sb2=setBtns;setBtns=function(){_sb2();
+  const rb=$('#bRun'),lbl=running&&paused?'Συνέχεια':'Εκτέλεση';rb.innerHTML=PLAY;rb.title=lbl+' (F5)';rb.setAttribute('aria-label',lbl);
+  body.classList.toggle('dbg',!!running);
+  const di=$('#dbgInfo');if(running)di.textContent=$('#status').textContent;else di.innerHTML=dbgDefault;};
+const _pa=pause;pause=function(l){_pa(l);if(curView!=='debug'&&!body.classList.contains('noside')&&innerWidth>900)openView('debug');};
+const _ai=askInput;askInput=function(ev,mode){openPanel('pCon');_ai(ev,mode);$('#dbgInfo').textContent='Αναμονή εισόδου στην κονσόλα για «'+ev.name+'»';};
+const _re=runtimeError;runtimeError=function(e){_re(e);if(e&&e.line)goLineSoft(e.line);openPanel('pCon');};
+
+// ---------- αρχεία: όνομα, αλλαγές, αποθήκευση ----------
+let fileLabel='',cleanCode=null;
+const progName=()=>{const m=/ΑΛΓΟΡΙΘΜΟΣ[ \t]+([^\s/;]+)/i.exec(src.value);return m?m[1]:'πρόγραμμα';};
+const isKnown=c=>Object.values(EXAMPLES).some(e=>e.code===c)||Object.values(savedMap()).some(e=>e.code===c);
+const dirty=()=>{const c=src.value;return cleanCode!==null?c!==cleanCode:(c.trim()!==''&&!isKnown(c));};
+const updTab=()=>{$('#fname').textContent=progName()+'.eap';$('#ftab').classList.toggle('mod',dirty());};
+const markClean=()=>{cleanCode=src.value;updTab();};
+let tabT;src.addEventListener('input',()=>{clearTimeout(tabT);tabT=setTimeout(updTab,150);});
+const saveCurrent=()=>{const m=savedMap(),code=src.value;
+  const same=Object.keys(m).find(k=>m[k].code===code);
+  if(same){fileLabel=same;markClean();renderFiles();$('#status').textContent='Ήδη αποθηκευμένο ως «'+same+'»';return same;}
+  let name=fileLabel&&m[fileLabel]?fileLabel:progName();if(!(fileLabel&&m[fileLabel])){const b=name;let i=2;while(m[name])name=b+' ('+(i++)+')';}
+  m[name]={code,input:$('#preIn').value};
+  if(LS.set('psk_saved',JSON.stringify(m))){fileLabel=name;markClean();refreshSaved();$('#status').textContent='Αποθηκεύτηκε ως «'+name+'» στον περιηγητή σου';return name;}
+  $('#status').textContent='Η αποθήκευση δεν είναι διαθέσιμη εδώ. Χρησιμοποίησε «Αντιγραφή κώδικα».';return null;};
+$('#bSave').onclick=saveCurrent;
+const _lp=loadProgram;loadProgram=function(code,input,label){
+  if(dirty()){const n=saveCurrent();if(n)setTimeout(()=>$('#status').textContent='Οι αλλαγές σου κρατήθηκαν ως «'+n+'» · Φορτώθηκε: '+label,0);}
+  _lp(code,input,label);fileLabel=label;markClean();renderFiles();if(innerWidth<760)setSide(false);if(editor){editor.setScrollTop(0);editor.setPosition({lineNumber:1,column:1});editor.focus();}};
+const newFile=()=>{loadProgram(SNIPS['Σκελετός προγράμματος'],'','Νέο πρόγραμμα');fileLabel='';};
+$('#bNew').onclick=newFile;
+const _rs=refreshSaved;refreshSaved=function(){_rs();renderFiles();};
+let sureDel=null;
+const fileItems=()=>[...Object.keys(savedMap()).map(k=>({k,kind:'s'})),...Object.keys(EXAMPLES).map(k=>({k,kind:'e'}))];
+const FILE_ICON='<svg class="i" viewBox="0 0 16 16"><path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5z"/><path d="M9 1.5v4h4"/></svg>';
+function renderFiles(){
+  const sv=Object.keys(savedMap());
+  $('#savedList').innerHTML=sv.length?sv.map((k,i)=>`<li data-s="${i}" class="${k===fileLabel?'on':''}">${FILE_ICON}<span class="n">${esc(k)}</span><button class="x${sureDel===k?' sure':''}" data-del="${i}" title="Διαγραφή">${sureDel===k?'Διαγραφή;':'<svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>'}</button></li>`).join(''):'<li class="empty">Τίποτα ακόμα. Πάτα Ctrl+S για να κρατήσεις το πρόγραμμα.</li>';
+  const ex=Object.keys(EXAMPLES);
+  $('#exList').innerHTML=ex.map((k,i)=>`<li data-e="${i}" class="${k===fileLabel?'on':''}">${FILE_ICON}<span class="n">${esc(k)}</span></li>`).join('');}
+$('#savedList').addEventListener('click',e=>{const sv=Object.keys(savedMap());const d=e.target.closest('[data-del]');
+  if(d){e.stopPropagation();const k=sv[+d.dataset.del];if(sureDel===k){const m=savedMap();delete m[k];LS.set('psk_saved',JSON.stringify(m));sureDel=null;if(fileLabel===k){fileLabel='';cleanCode=null;}refreshSaved();updTab();}else{sureDel=k;renderFiles();}return;}
+  const li=e.target.closest('[data-s]');if(!li)return;sureDel=null;const k=sv[+li.dataset.s],m=savedMap();if(m[k])loadProgram(m[k].code,m[k].input,k);});
+$('#exList').addEventListener('click',e=>{const li=e.target.closest('[data-e]');if(!li)return;const k=Object.keys(EXAMPLES)[+li.dataset.e];loadProgram(EXAMPLES[k].code,EXAMPLES[k].input,k);});
+{const c=src.value;const ek=Object.keys(EXAMPLES).find(k=>EXAMPLES[k].code===c),sk=Object.keys(savedMap()).find(k=>savedMap()[k].code===c);if(ek||sk){fileLabel=sk||ek;cleanCode=c;}}
+
+// ---------- σημεία διακοπής ----------
+const cursorLine=()=>editor?editor.getPosition().lineNumber:src.value.slice(0,src.selectionStart).split('\n').length;
+const toggleBp=l=>{bps.has(l)?bps.delete(l):bps.add(l);renderGutter();};
+const lineText=l=>(src.value.split('\n')[l-1]||'').trim();
+function renderBpList(){const ls=[...bps].sort((a,b)=>a-b);
+  $('#bpList').innerHTML=ls.length?ls.map(l=>`<li data-l="${l}"><i></i><span class="n">${l}: ${esc(lineText(l))}</span><button class="x" data-rm="${l}" title="Αφαίρεση"><svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></li>`).join(''):'<li class="empty">Κανένα. Πάτα F9 στη γραμμή που θέλεις.</li>';}
+$('#bpList').addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(r){toggleBp(+r.dataset.rm);return;}const li=e.target.closest('[data-l]');if(li)goLine(+li.dataset.l);});
+const _rg=renderGutter;renderGutter=function(){if(editor)decorate();else _rg();renderBpList();};
+
+// ---------- εντολές & πλήκτρα (VS Code) ----------
+const zoom=d=>{if(!editor)return;const fs=d?Math.max(10,Math.min(28,(pref.fs||14)+d)):14;pref.fs=fs;savePref();editor.updateOptions({fontSize:fs,lineHeight:Math.round(fs*1.57)});};
+const fmt=()=>{if(running)return;if(editor){editor.getAction('editor.action.formatDocument').run();}else{const o=src.value,n=formatCode(o);if(n!==o)setSrc(n);}$('#status').textContent='Έγινε στοίχιση του κώδικα';};
+$('#bFmt').onclick=fmt;
+const palette=()=>{if(editor){editor.focus();editor.trigger('kb','editor.action.quickCommand',null);}else qpOpen('>');};
+const restart=()=>{if(running)$('#bStop').click();act('run');};
+const CMDS=[
+ {id:'run',g:0,label:'Εκτέλεση: Εκκίνηση ή συνέχεια',k:'F5',run:()=>act('run')},
+ {id:'stop',g:0,label:'Εκτέλεση: Τερματισμός',k:'Shift+F5',run:()=>$('#bStop').click()},
+ {id:'restart',g:0,label:'Εκτέλεση: Επανεκκίνηση',k:'Ctrl+Shift+F5',run:restart},
+ {id:'over',g:0,label:'Αποσφαλμάτωση: Βήμα πάνω από κλήση',k:'F10',run:()=>act('over')},
+ {id:'into',g:0,label:'Αποσφαλμάτωση: Βήμα μέσα',k:'F11',run:()=>act('step')},
+ {id:'out',g:0,label:'Αποσφαλμάτωση: Έξοδος από υποπρόγραμμα',k:'Shift+F11',run:()=>act('out')},
+ {id:'back',g:0,label:'Αποσφαλμάτωση: Πίσω ένα βήμα',k:'F7',run:()=>stepBack()},
+ {id:'bp',g:0,label:'Αποσφαλμάτωση: Σημείο διακοπής στη γραμμή',k:'F9',run:()=>toggleBp(cursorLine())},
+ {id:'bpclear',g:0,label:'Αποσφαλμάτωση: Σβήσιμο όλων των σημείων διακοπής',run:()=>$('#bClear').click()},
+ {id:'quick',g:1,label:'Μετάβαση σε αρχείο ή παράδειγμα',k:'Ctrl+P',run:()=>qpOpen('')},
+ {id:'palette',g:1,label:'Παλέτα εντολών',k:'Ctrl+Shift+P',run:palette},
+ {id:'save',g:1,label:'Αρχείο: Αποθήκευση στον περιηγητή',k:'Ctrl+S',run:saveCurrent},
+ {id:'open',g:1,label:'Αρχείο: Άνοιγμα από τον υπολογιστή',k:'Ctrl+O',run:()=>$('#fOpen').click()},
+ {id:'new',g:1,label:'Αρχείο: Νέο πρόγραμμα',run:newFile},
+ {id:'copy',g:1,label:'Αρχείο: Αντιγραφή κώδικα στο πρόχειρο',run:()=>$('#bCopySrc').click()},
+ {id:'fmt',g:2,label:'Στοίχιση εγγράφου',k:'Shift+Alt+F',run:fmt},
+ {id:'side',g:3,label:'Προβολή: Εμφάνιση ή απόκρυψη πλευρικής στήλης',k:'Ctrl+B',run:()=>setSide(body.classList.contains('noside'))},
+ {id:'panel',g:3,label:'Προβολή: Εμφάνιση ή απόκρυψη κάτω πάνελ',k:'Ctrl+J',run:()=>setPanel(body.classList.contains('nopanel'))},
+ {id:'term',g:3,label:'Προβολή: Κονσόλα',k:'Ctrl+`',run:()=>togglePane('pCon')},
+ {id:'files',g:3,label:'Προβολή: Αρχεία',k:'Ctrl+Shift+E',run:()=>openView('files')},
+ {id:'debugv',g:3,label:'Προβολή: Εκτέλεση, μεταβλητές, στοίβα',k:'Ctrl+Shift+D',run:()=>openView('debug')},
+ {id:'problems',g:3,label:'Προβολή: Προβλήματα',k:'Ctrl+Shift+M',run:()=>openPanel('pPr')},
+ {id:'console',g:3,label:'Προβολή: Κονσόλα εκτέλεσης',k:'Ctrl+Shift+Y',run:()=>openPanel('pCon')},
+ {id:'trace',g:3,label:'Προβολή: Ίχνος εκτέλεσης',run:()=>openPanel('pTr')},
+ {id:'cview',g:3,label:'Προβολή: Κώδικας C',run:()=>openPanel('pC')},
+ {id:'dict',g:3,label:'Προβολή: Λεξικό όρων',run:()=>{openView('dict');$('#dq').focus();}},
+ {id:'zin',g:3,label:'Προβολή: Μεγαλύτερα γράμματα',k:'Ctrl+=',run:()=>zoom(1)},
+ {id:'zout',g:3,label:'Προβολή: Μικρότερα γράμματα',k:'Ctrl+-',run:()=>zoom(-1)},
+ {id:'zreset',g:3,label:'Προβολή: Κανονικό μέγεθος γραμμάτων',k:'Ctrl+0',run:()=>zoom(0)},
+ {id:'wrap',g:3,label:'Προβολή: Αναδίπλωση μεγάλων γραμμών',k:'Alt+Z',run:()=>{if(!editor)return;pref.wrap=!pref.wrap;savePref();editor.updateOptions({wordWrap:pref.wrap?'on':'off'});}},
+ {id:'minimap',g:3,label:'Προβολή: Μικρός χάρτης κώδικα',run:()=>{if(!editor)return;pref.mm=!(pref.mm??innerWidth>1000);savePref();editor.updateOptions({minimap:{enabled:pref.mm}});}},
+ {id:'keys',g:3,label:'Βοήθεια: Συντομεύσεις πληκτρολογίου',k:'Ctrl+K Ctrl+S',run:()=>openView('keys')},
+];
+const byKey={};for(const c of CMDS)if(c.k)byKey[c.k]=c;
+const comboOf=e=>{const k=e.key;if(['Control','Shift','Alt','Meta','AltGraph'].includes(k))return null;const c=e.code||'';let key;
+  if(/^F\d+$/.test(k))key=k;else if(/^Key[A-Z]$/.test(c))key=c.slice(3);else if(/^Digit\d$/.test(c))key=c.slice(5);
+  else key={Backquote:'`',Equal:'=',Minus:'-',NumpadAdd:'=',NumpadSubtract:'-',IntlBackslash:'`'}[c]||k;
+  return (e.ctrlKey||e.metaKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(e.altKey?'Alt+':'')+key;};
+let chord=null;
+window.addEventListener('keydown',e=>{
+  if($('#qp').classList.contains('on'))return;
+  const inMon=!!(editor&&editor.hasTextFocus());const combo=comboOf(e);if(!combo)return;
+  if(chord){const c=byKey[chord+' '+combo];chord=null;if(c&&!inMon){e.preventDefault();e.stopPropagation();c.run();}return;}
+  if(inMon)return; // ο Monaco χειρίζεται μόνος του τα πλήκτρα όταν γράφεις
+  if(combo==='Ctrl+K'){chord='Ctrl+K';e.preventDefault();return;}
+  const c=byKey[combo];if(!c)return;
+  const t=e.target,typing=t&&t.matches&&t.matches('input,textarea,select');
+  if(typing&&!/^(F\d|Shift\+F\d|Ctrl\+)/.test(combo))return;
+  e.preventDefault();e.stopPropagation();c.run();},true);
+$('#bCmd').onclick=palette;$('#bKeysTop').onclick=()=>openView('keys',true);$('#sbKeys').onclick=()=>openView('keys');
+$('#sbProb').onclick=()=>togglePane('pPr');
+
+const EDIT_KEYS=[
+ ['Πρόσθεσε την επόμενη ίδια λέξη στην επιλογή','Ctrl+D'],['Επίλεξε όλες τις ίδιες λέξεις','Ctrl+Shift+L'],
+ ['Επιπλέον κέρσορας με κλικ','Alt+Κλικ'],['Επιπλέον κέρσορας πάνω / κάτω',isMac?'Alt+Ctrl+↑ / Alt+Ctrl+↓':'Ctrl+Alt+↑ / Ctrl+Alt+↓'],
+ ['Μετακίνηση γραμμής','Alt+↑ / Alt+↓'],['Αντιγραφή γραμμής','Shift+Alt+↑ / Shift+Alt+↓'],['Διαγραφή γραμμής','Ctrl+Shift+K'],
+ ['Νέα γραμμή από κάτω / από πάνω','Ctrl+Enter / Ctrl+Shift+Enter'],['Σχόλιο γραμμής','Ctrl+/'],['Σχόλιο μπλοκ /* */','Shift+Alt+A'],
+ ['Εσοχή / λιγότερη εσοχή','Ctrl+] / Ctrl+['],['Αυτόματη συμπλήρωση','Ctrl+Space'],['Γρήγορη διόρθωση λάθους','Ctrl+.'],
+ ['Μετονομασία μεταβλητής παντού','F2'],['Μετάβαση στη δήλωση','F12'],['Όλες οι χρήσεις','Shift+F12'],['Δομή προγράμματος (σύμβολα)','Ctrl+Shift+O'],
+ ['Μετάβαση σε γραμμή','Ctrl+G'],['Εύρεση / αντικατάσταση','Ctrl+F / Ctrl+H'],['Επόμενο / προηγούμενο πρόβλημα','F8 / Shift+F8'],
+ ['Δίπλωμα / ξεδίπλωμα μπλοκ','Ctrl+Shift+[ / Ctrl+Shift+]'],['Αναίρεση / επανάληψη','Ctrl+Z / '+(isMac?'Ctrl+Shift+Z':'Ctrl+Y')],['Επιλογή ολόκληρης γραμμής','Ctrl+L']];
+const GROUPS=['Εκτέλεση και αποσφαλμάτωση','Αρχεία και αναζήτηση','Μορφοποίηση','Προβολή'];
+function renderKeys(){let h='';
+  GROUPS.forEach((g,i)=>{h+=`<div class="sec"><h3>${g}</h3><table class="keys">`+CMDS.filter(c=>c.g===i&&c.k).map(c=>`<tr><td>${esc(c.label.replace(/^[^:]+: /,''))}</td><td>${kbdHtml(c.k)}</td></tr>`).join('')+'</table></div>';
+    if(i===1)h+=`<div class="sec"><h3>Επεξεργασία κώδικα</h3><table class="keys">`+EDIT_KEYS.map(([l,k])=>`<tr><td>${l}</td><td>${kbdHtml(k)}</td></tr>`).join('')+'</table></div>';});
+  $('#keysList').innerHTML=h;}
+
+// ---------- γρήγορη επιλογή (Ctrl+P) ----------
+const qp=$('#qp'),qpIn=$('#qpIn'),qpList=$('#qpList');let qpSel=0,qpCur=[];
+const fold=s=>norm(String(s)).toLowerCase();
+function qpItems(){const v=qpIn.value;
+  if(v.startsWith('>')){const q=fold(v.slice(1)).split(/\s+/).filter(Boolean);return CMDS.filter(c=>q.every(w=>fold(c.label).includes(w))).map(c=>({label:c.label,d:c.k?kbdLabel(c.k):'',run:c.run}));}
+  if(v.startsWith(':')){const n=parseInt(v.slice(1),10);return n?[{label:'Μετάβαση στη γραμμή '+n,d:'',run:()=>goLine(n)}]:[{label:'Γράψε αριθμό γραμμής',d:'',run:()=>{}}];}
+  const q=fold(v).split(/\s+/).filter(Boolean);
+  const all=[{label:'Νέο πρόγραμμα',d:'κενό',run:newFile},
+    ...Object.keys(savedMap()).map(k=>({label:k,d:'αποθηκευμένο',run:()=>{const m=savedMap();loadProgram(m[k].code,m[k].input,k);}})),
+    ...Object.keys(EXAMPLES).map(k=>({label:k,d:'παράδειγμα',run:()=>loadProgram(EXAMPLES[k].code,EXAMPLES[k].input,k)})),
+    {label:'Εντολές…',d:'>',run:()=>{qpIn.value='>';qpRender();return 'keep';}},{label:'Μετάβαση σε γραμμή…',d:':',run:()=>{qpIn.value=':';qpRender();return 'keep';}}];
+  return all.filter(x=>q.every(w=>fold(x.label).includes(w)));}
+function qpRender(){qpCur=qpItems();qpSel=Math.min(qpSel,Math.max(0,qpCur.length-1));qpList.replaceChildren(...qpCur.map((x,i)=>{const li=document.createElement('li');if(i===qpSel)li.className='on';
+  li.innerHTML=FILE_ICON;const n=document.createElement('span');n.textContent=x.label;const d=document.createElement('span');d.className='d';d.textContent=x.d;li.append(n,d);
+  li.onclick=()=>qpRun(i);return li;}));const on=qpList.children[qpSel];if(on)on.scrollIntoView({block:'nearest'});}
+function qpOpen(v){qpIn.value=v||'';qpSel=0;qp.classList.add('on');qpIn.focus();qpRender();}
+function qpClose(){qp.classList.remove('on');if(editor)editor.focus();}
+function qpRun(i){const x=qpCur[i];if(!x)return;if(x.run()==='keep'){qpIn.focus();return;}qp.classList.remove('on');if(editor&&!x.label.startsWith('Προβολή'))editor.focus();}
+qpIn.addEventListener('input',()=>{qpSel=0;qpRender();});
+qpIn.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();qpSel=Math.min(qpCur.length-1,qpSel+1);qpRender();}
+  else if(e.key==='ArrowUp'){e.preventDefault();qpSel=Math.max(0,qpSel-1);qpRender();}
+  else if(e.key==='Enter'){e.preventDefault();qpRun(qpSel);}else if(e.key==='Escape'){e.preventDefault();qpClose();}});
+qp.addEventListener('mousedown',e=>{if(e.target===qp)qpClose();});
+
+// ---------- αρχική κατάσταση ----------
+setBtns();renderFiles();renderBpList();updTab();
+if(innerWidth<760)setPanel(!pref.nopanel);
+
+// ================= Monaco =================
+const coarse=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
+const fail=()=>{if(editor)return;const l=$('#loading');l.textContent='Απλός επεξεργαστής: ο πλήρης δεν φορτώθηκε';setTimeout(()=>l.style.display='none',6000);};
+if(coarse){$('#loading').style.display='none';}
+else{const s=document.createElement('script');s.src=MON+'vs/loader.js';s.onerror=fail;
+  s.onload=()=>{try{
+    window.MonacoEnvironment={getWorkerUrl:()=>URL.createObjectURL(new Blob([`self.MonacoEnvironment={baseUrl:'${MON}'};importScripts('${MON}vs/base/worker/workerMain.js');`],{type:'text/javascript'}))};
+    window.require.config({paths:{vs:MON+'vs'}});
+    window.require(['vs/editor/editor.main'],()=>{try{init(window.monaco);}catch(err){console.error(err);fail();}},fail);}catch(err){fail();}};
+  document.head.appendChild(s);setTimeout(fail,25000);}
+
+const GR='A-Za-zΑ-Ωα-ωΆΈΉΊΌΎΏάέήίόύώϊϋΐΰ_';
+const KW_LIST=[...KWS];const TY_LIST=[...TYS];const OP_LIST=[...OPS];
+const isDark=()=>{const t=root.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;};
+
+function lineEdits(md,text){const a=md.getLinesContent(),b=text.split('\n');
+  if(a.length!==b.length)return [{range:md.getFullModelRange(),text}];
+  const out=[];for(let i=0;i<a.length;i++)if(a[i]!==b[i])out.push({range:new M.Range(i+1,1,i+1,a[i].length+1),text:b[i]});return out;}
+function idTokens(text){return lex(text,[]).filter(t=>t.t==='id');}
+const rawNames=()=>{const m=new Map();for(const t of idTokens(src.value))if(!m.has(t.v))m.set(t.v,t.raw||t.v);return m;};
+function subRanges(){if(!prog)return [];const s=[...prog.subs].sort((a,b)=>a.line-b.line);const end=(prog.mainLine||1e9)-1;
+  return s.map((sb,i)=>({sb,from:sb.line,to:i+1<s.length?s[i+1].line-1:end}));}
+function locals(sb){const s=new Set(sb.params.map(p=>p.name));for(const d of sb.vars)for(const n of d.names)s.add(n.name);if(sb.kind==='F')s.add(sb.name);return s;}
+function scopeAt(line,name){for(const r of subRanges())if(line>=r.from&&line<=r.to&&locals(r.sb).has(name))return r;return null;}
+function refs(md,line,name){const sc=scopeAt(line,name);const rs=subRanges();
+  return idTokens(md.getValue()).filter(t=>t.v===name&&(sc?(t.line>=sc.from&&t.line<=sc.to):!rs.some(r=>t.line>=r.from&&t.line<=r.to&&locals(r.sb).has(name)&&r.sb.name!==name)))
+    .map(t=>new M.Range(t.line,t.col,t.line,t.col+(t.raw||t.v).length));}
+function idAt(md,pos){const toks=idTokens(md.getValue());return toks.find(t=>t.line===pos.lineNumber&&pos.column>=t.col&&pos.column<=t.col+(t.raw||t.v).length)||null;}
+function declOf(name,line){
+  const sc=scopeAt(line,name);
+  if(sc){const sb=sc.sb;if(sb.params.some(p=>p.name===name)||sb.name===name)return {line:sb.line,what:sb.params.some(p=>p.name===name)?'παράμετρος του '+sb.name:'τιμή επιστροφής',type:sb.inT[name]||sb.outT[name]||(sb.name===name?sb.rtype:null)};
+    for(const d of sb.vars)for(const n of d.names)if(n.name===name)return {line:n.line,what:'τοπική του '+sb.name,type:d.type};}
+  for(const s of prog?prog.subs:[])if(s.name===name)return {line:s.line,what:s.kind==='F'?'συνάρτηση':'διαδικασία',sub:s};
+  for(const c of prog?prog.consts:[])if(c.name===name)return {line:c.line,what:'σταθερά',cst:c};
+  for(const d of prog?prog.vars:[])for(const n of d.names)if(n.name===name)return {line:n.line,what:'μεταβλητή',type:d.type};
+  return null;}
+const valStr=v=>{if(v&&v.dims){if(v.dims.length===2){const w=v.dims[1].hi-v.dims[1].lo+1;const rows=[];for(let i=0;i<v.data.length;i+=w)rows.push(v.data.slice(i,i+w).map(cellStr).join('  '));return rows.join('\n');}return '['+v.data.map(cellStr).join(', ')+']';}return cellStr(v);};
+
+function init(m){
+  M=m;const LANG='eap';
+  m.languages.register({id:LANG,extensions:['.eap']});
+  m.languages.setLanguageConfiguration(LANG,{
+    comments:{lineComment:'//',blockComment:['/*','*/']},
+    brackets:[['(',')'],['[',']']],
+    autoClosingPairs:[{open:'(',close:')'},{open:'[',close:']'},{open:'"',close:'"',notIn:['string','comment']},{open:'/*',close:' */',notIn:['string']}],
+    surroundingPairs:[{open:'(',close:')'},{open:'[',close:']'},{open:'"',close:'"'}],
+    wordPattern:new RegExp(`[${GR}][${GR}0-9]*|-?\\d+(?:\\.\\d+)?`,'g'),
+    onEnterRules:[{beforeText:/(ΤΟΤΕ|ΕΠΑΝΑΛΑΒΕ)\s*(\/\*.*\*\/|\/\/.*)?$/i,action:{indentAction:m.languages.IndentAction.Indent}},
+      {beforeText:/^\s*(ΑΡΧΗ|ΑΛΛΙΩΣ|ΔΕΔΟΜΕΝΑ|ΣΤΑΘΕΡΕΣ|ΤΥΠΟΙ|ΔΙΕΠΑΦΗ|ΕΙΣΟΔΟΣ|ΕΞΟΔΟΣ)\s*(\/\*.*\*\/|\/\/.*)?$/i,action:{indentAction:m.languages.IndentAction.Indent}}],
+    indentationRules:{increaseIndentPattern:/(ΤΟΤΕ|ΕΠΑΝΑΛΑΒΕ|^\s*(ΑΡΧΗ|ΑΛΛΙΩΣ|ΔΕΔΟΜΕΝΑ|ΣΤΑΘΕΡΕΣ|ΤΥΠΟΙ|ΔΙΕΠΑΦΗ|ΕΙΣΟΔΟΣ|ΕΞΟΔΟΣ))\s*(\/\*.*\*\/|\/\/.*)?$/i,
+      decreaseIndentPattern:/^\s*(ΑΛΛΙΩΣ|ΕΑΝ-ΤΕΛΟΣ|ΓΙΑ-ΤΕΛΟΣ|ΕΝΟΣΩ-ΤΕΛΟΣ|ΜΕΧΡΙ|ΤΕΛΟΣ)(?![Α-Ωα-ωA-Za-z_])/i}});
+  m.languages.setMonarchTokensProvider(LANG,{ignoreCase:true,kw:KW_LIST,types:TY_LIST,ops:OP_LIST,
+    tokenizer:{root:[
+      [/\/\*/,'comment','@comment'],[/\/\/.*$/,'comment'],
+      [/"[^"]*"?/,'string'],[/[“”«][^“”»]*[“”»]?/,'string'],
+      [/(ΕΑΝ|ΓΙΑ|ΕΝΟΣΩ)\s*-\s*ΤΕΛΟΣ|ΤΕΛΟΣ\s*-\s*(ΣΥΝΑΡΤΗΣΗΣ|ΔΙΑΔΙΚΑΣΙΑΣ)|ΔΗΜΙΟΥΡΓΗΣΕ\s*-\s*ΚΟΜΒΟ/,'keyword'],
+      [new RegExp(`[${GR}][${GR}0-9]*`),{cases:{'@kw':'keyword','@types':'type','@ops':'keyword.operator','@default':'identifier'}}],
+      [/\d+(\.\d+)?/,'number'],[/:=|<=|>=|<>|\.\.|[+\-*\/=<>^%]/,'operator'],[/[()\[\]]/,'@brackets'],[/[;,:.]/,'delimiter']],
+      comment:[[/[^*]+/,'comment'],[/\*\//,'comment','@pop'],[/\*/,'comment']]}});
+  m.editor.defineTheme('eap-light',{base:'vs',inherit:true,rules:[
+    {token:'keyword',foreground:'00804f',fontStyle:'bold'},{token:'keyword.operator',foreground:'c2185b',fontStyle:'bold'},{token:'type',foreground:'c2185b'},
+    {token:'string',foreground:'a35a00'},{token:'number',foreground:'1565c0'},{token:'comment',foreground:'7d8a84',fontStyle:'italic'},{token:'identifier',foreground:'0b0f0d'},{token:'operator',foreground:'3d4a44'},{token:'delimiter',foreground:'5f6b66'}],
+    colors:{'editor.background':'#ffffff','editor.foreground':'#0b0f0d','editorLineNumber.foreground':'#a3aea9','editorLineNumber.activeForeground':'#0b0f0d','editor.lineHighlightBackground':'#f4f8f6','editor.lineHighlightBorder':'#00000000',
+      'editor.selectionBackground':'#c6efdb','editor.inactiveSelectionBackground':'#e3f6ed','editor.wordHighlightBackground':'#e3f6ed','editor.selectionHighlightBackground':'#e3f6ed','editorCursor.foreground':'#00a86b','editorIndentGuide.background1':'#eef2f0','editorIndentGuide.activeBackground1':'#c9d3ce',
+      'editorWidget.background':'#ffffff','editorWidget.border':'#e3e8e5','editorHoverWidget.background':'#ffffff','editorHoverWidget.border':'#e3e8e5','editorSuggestWidget.background':'#ffffff','editorSuggestWidget.border':'#e3e8e5','editorSuggestWidget.selectedBackground':'#e3f6ed','editorSuggestWidget.highlightForeground':'#00804f','editorSuggestWidget.focusHighlightForeground':'#00804f',
+      'list.hoverBackground':'#f1f5f3','list.activeSelectionBackground':'#e3f6ed','list.activeSelectionForeground':'#0b0f0d','list.highlightForeground':'#00804f','quickInputList.focusBackground':'#e3f6ed','quickInputList.focusForeground':'#0b0f0d','focusBorder':'#00a86b',
+      'editorBracketMatch.border':'#00a86b','editorBracketMatch.background':'#e3f6ed','scrollbarSlider.background':'#0b0f0d1c','scrollbarSlider.hoverBackground':'#0b0f0d33','editorOverviewRuler.border':'#00000000','editorError.foreground':'#d32f2f','editorWarning.foreground':'#c77700','editorGutter.background':'#ffffff','minimap.background':'#ffffff','editorStickyScroll.background':'#ffffff','editorStickyScrollHover.background':'#f4f8f6'}});
+  m.editor.defineTheme('eap-dark',{base:'vs-dark',inherit:true,rules:[
+    {token:'keyword',foreground:'2fd194',fontStyle:'bold'},{token:'keyword.operator',foreground:'ff8fb1',fontStyle:'bold'},{token:'type',foreground:'ff8fb1'},
+    {token:'string',foreground:'e3b341'},{token:'number',foreground:'7cc4f5'},{token:'comment',foreground:'6f8a7c',fontStyle:'italic'},{token:'identifier',foreground:'e6f2ec'},{token:'operator',foreground:'b9cbc2'},{token:'delimiter',foreground:'8fa89b'}],
+    colors:{'editor.background':'#04140d','editor.foreground':'#e6f2ec','editorLineNumber.foreground':'#3f6352','editorLineNumber.activeForeground':'#e6f2ec','editor.lineHighlightBackground':'#0a2219','editor.lineHighlightBorder':'#00000000',
+      'editor.selectionBackground':'#1b4d38','editor.inactiveSelectionBackground':'#123526','editorCursor.foreground':'#2fd194','editorWidget.background':'#071c13','editorWidget.border':'#163527','editorHoverWidget.background':'#071c13','editorHoverWidget.border':'#163527',
+      'editorSuggestWidget.background':'#071c13','editorSuggestWidget.border':'#163527','editorSuggestWidget.selectedBackground':'#0b3324','list.activeSelectionBackground':'#0b3324','quickInputList.focusBackground':'#0b3324','focusBorder':'#00a86b','editorGutter.background':'#04140d','minimap.background':'#04140d','editorStickyScroll.background':'#04140d','editorIndentGuide.background1':'#0f2a1e'}});
+
+  const init0=src.value;
+  model=m.editor.createModel(init0,LANG);model.detectIndentation(true,2);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  editor=m.editor.create($('#mon'),{model,theme:isDark()?'eap-dark':'eap-light',automaticLayout:true,
+    fontFamily:'"JetBrains Mono", ui-monospace, Consolas, monospace',fontSize:pref.fs||14,lineHeight:Math.round((pref.fs||14)*1.57),
+    glyphMargin:true,lineNumbersMinChars:3,minimap:{enabled:pref.mm??innerWidth>1000,renderCharacters:false},scrollBeyondLastLine:false,
+    renderLineHighlight:'all',smoothScrolling:!reduce,cursorBlinking:reduce?'solid':'smooth',cursorSmoothCaretAnimation:reduce?'off':'on',
+    bracketPairColorization:{enabled:false},padding:{top:10,bottom:10},autoIndent:'full',wordWrap:pref.wrap?'on':'off',
+    suggest:{showWords:false,preview:true,localityBonus:true},quickSuggestions:{other:true,comments:false,strings:false},wordBasedSuggestions:'off',
+    tabCompletion:'on',acceptSuggestionOnEnter:'smart',stickyScroll:{enabled:true},fixedOverflowWidgets:true,showFoldingControls:'mouseover',mouseWheelZoom:true,
+    'semanticHighlighting.enabled':false,unicodeHighlight:{ambiguousCharacters:false,invisibleCharacters:false},contextmenu:true,ariaLabel:'Πηγαίος κώδικας ψευδοκώδικα'});
+  showIndent();
+  bpCol=editor.createDecorationsCollection();runCol=editor.createDecorationsCollection();hovCol=editor.createDecorationsCollection();
+
+  // το textarea μένει η «πηγή» για τον υπόλοιπο κώδικα: διαβάζει/γράφει το μοντέλο του Monaco
+  Object.defineProperty(src,'value',{configurable:true,get:()=>model.getValue(),set:v=>{setting=true;try{model.setValue(String(v));model.detectIndentation(true,2);showIndent();}finally{setting=false;}}});
+  src.focus=()=>editor.focus();
+  model.onDidChangeContent(()=>{if(!setting){const n=new Set();for(const r of bpCol.getRanges())n.add(r.startLineNumber);bps=n;}src.dispatchEvent(new Event('input'));});
+  editor.onDidChangeCursorPosition(e=>{$('#sbPos').textContent=`Γρ. ${e.position.lineNumber}, Στ. ${e.position.column}`;});
+  const MT=m.editor.MouseTargetType;
+  editor.onMouseDown(e=>{if(e.target.type===MT.GUTTER_GLYPH_MARGIN&&e.target.position)toggleBp(e.target.position.lineNumber);});
+  editor.onMouseMove(e=>{const t=e.target;if(t.type===MT.GUTTER_GLYPH_MARGIN&&t.position&&!bps.has(t.position.lineNumber))hovCol.set([{range:new m.Range(t.position.lineNumber,1,t.position.lineNumber,1),options:{glyphMarginClassName:'bpH'}}]);else hovCol.clear();});
+  editor.onMouseLeave(()=>hovCol.clear());
+
+  const applyTheme=()=>m.editor.setTheme(isDark()?'eap-dark':'eap-light');
+  new MutationObserver(applyTheme).observe(root,{attributes:true,attributeFilter:['data-theme']});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+
+  // ---- ανακατεύθυνση των λειτουργιών του διερμηνέα στον Monaco ----
+  goLine=function(l){l=Math.max(1,Math.min(l,model.getLineCount()));const d=diags.find(x=>x.line===l);const col=d&&d.col?d.col:model.getLineFirstNonWhitespaceColumn(l)||1;
+    editor.revealLineInCenterIfOutsideViewport(l);editor.setPosition({lineNumber:l,column:col});editor.focus();};
+  goLineSoft=function(l){if(l>0&&l<=model.getLineCount())editor.revealLineInCenterIfOutsideViewport(l);};
+  setSrc=function(v){editor.pushUndoStop();editor.executeEdits('eap',lineEdits(model,v));editor.pushUndoStop();};
+  const insertSnippet=t=>{editor.focus();editor.getContribution('snippetController2').insert(t);};
+  const plainSnippet=t=>t.replace(/[\\$}]/g,'\\$&');
+  $('#snip').onchange=e=>{const k=e.target.value;if(!k)return;e.target.value='';insertSnippet(plainSnippet(SNIPS[k]).replace(/\n {2}/g,'\n\t'));};
+  $('#dlist').addEventListener('click',e=>{const b=e.target.closest('[data-ins]');if(!b)return;e.stopPropagation();insertSnippet(plainSnippet(DICT[+b.dataset.ins].e+'\n'));},true);
+
+  // ---- εντολές ως ενέργειες του Monaco (εμφανίζονται και στην παλέτα F1 / Ctrl+Shift+P) ----
+  const KC=m.KeyCode,KMd=m.KeyMod;
+  const keyCode=p=>/^F\d+$/.test(p)?KC[p]:/^[A-Z]$/.test(p)?KC['Key'+p]:/^\d$/.test(p)?KC['Digit'+p]:{'`':KC.Backquote,'=':KC.Equal,'-':KC.Minus}[p];
+  const mk=s=>s.split(' ').map(part=>{const ps=part.split('+');const key=ps.pop()||'-';let v=keyCode(key);for(const x of ps)v|=({Ctrl:KMd.CtrlCmd,Shift:KMd.Shift,Alt:KMd.Alt}[x]||0);return v;}).reduce((a,b)=>KMd.chord(a,b));
+  for(const c of CMDS)editor.addAction({id:'eap.'+c.id,label:c.label,keybindings:c.k?[mk(c.k)]:[],run:()=>{c.run();}});
+  editor.addAction({id:'eap.fmt2',label:'Στοίχιση εγγράφου',keybindings:[KMd.CtrlCmd|KMd.Shift|KC.KeyI],run:fmt});
+
+  // ---- πάροχοι γλώσσας ----
+  m.languages.registerDocumentFormattingEditProvider(LANG,{provideDocumentFormattingEdits:md=>lineEdits(md,formatCode(md.getValue()))});
+  const SN=[
+    ['ΕΑΝ','ΕΑΝ (${1:συνθήκη}) ΤΟΤΕ\n\t$0\nΕΑΝ-ΤΕΛΟΣ','Δομή επιλογής',['if']],
+    ['ΕΑΝ … ΑΛΛΙΩΣ','ΕΑΝ (${1:συνθήκη}) ΤΟΤΕ\n\t$2\nΑΛΛΙΩΣ\n\t$0\nΕΑΝ-ΤΕΛΟΣ','Επιλογή με δύο κλάδους',['ifelse','else']],
+    ['ΓΙΑ','ΓΙΑ ${1:I} := ${2:1} ΕΩΣ ${3:N} ΕΠΑΝΑΛΑΒΕ\n\t$0\nΓΙΑ-ΤΕΛΟΣ','Επανάληψη με μετρητή',['for']],
+    ['ΓΙΑ … ΜΕ ΒΗΜΑ','ΓΙΑ ${1:I} := ${2:N} ΕΩΣ ${3:1} ΜΕ ΒΗΜΑ ${4:-1} ΕΠΑΝΑΛΑΒΕ\n\t$0\nΓΙΑ-ΤΕΛΟΣ','Επανάληψη με βήμα',['forstep']],
+    ['ΕΝΟΣΩ','ΕΝΟΣΩ (${1:συνθήκη}) ΕΠΑΝΑΛΑΒΕ\n\t$0\nΕΝΟΣΩ-ΤΕΛΟΣ','Επανάληψη με έλεγχο στην αρχή',['while']],
+    ['ΕΠΑΝΑΛΑΒΕ … ΜΕΧΡΙ','ΕΠΑΝΑΛΑΒΕ\n\t$0\nΜΕΧΡΙ (${1:συνθήκη})','Επανάληψη με έλεγχο στο τέλος',['repeat','do']],
+    ['ΤΥΠΩΣΕ','ΤΥΠΩΣΕ (${1:"μήνυμα"}, EOLN)','Εμφάνιση στην οθόνη',['print','printf','write']],
+    ['ΔΙΑΒΑΣΕ','ΔΙΑΒΑΣΕ (${1:X})','Ανάγνωση από το πληκτρολόγιο',['read','scanf','input']],
+    ['ΥΠΟΛΟΓΙΣΕ','ΥΠΟΛΟΓΙΣΕ ${1:ΟΝΟΜΑ}(${2})','Κλήση διαδικασίας',['call']],
+    ['ΣΥΝΑΡΤΗΣΗ','ΣΥΝΑΡΤΗΣΗ ${1:F}(${2:A}): ${3:INTEGER}\nΔΙΕΠΑΦΗ\n\tΕΙΣΟΔΟΣ\n\t\t${2:A}: INTEGER;\nΑΡΧΗ\n\t${1:F} := $0\nΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ','Υποπρόγραμμα με τιμή',['function']],
+    ['ΔΙΑΔΙΚΑΣΙΑ','ΔΙΑΔΙΚΑΣΙΑ ${1:P}(${2:A}, %${3:B})\nΔΙΕΠΑΦΗ\n\tΕΙΣΟΔΟΣ\n\t\t${2:A}: INTEGER;\n\tΕΞΟΔΟΣ\n\t\t${3:B}: INTEGER;\nΑΡΧΗ\n\t$0\nΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ','Υποπρόγραμμα χωρίς τιμή',['procedure']],
+    ['ΑΛΓΟΡΙΘΜΟΣ','ΑΛΓΟΡΙΘΜΟΣ ${1:ΟΝΟΜΑ}\nΔΕΔΟΜΕΝΑ\n\t${2:I}: INTEGER;\nΑΡΧΗ\n\t$0\nΤΕΛΟΣ','Σκελετός προγράμματος',['program','main']],
+    ['ΔΕΔΟΜΕΝΑ','ΔΕΔΟΜΕΝΑ\n\t${1:X}: ${2:INTEGER};','Δηλώσεις μεταβλητών',['var']],
+    ['ΣΤΑΘΕΡΕΣ','ΣΤΑΘΕΡΕΣ\n\t${1:N} = ${2:10};','Δηλώσεις σταθερών',['const']],
+    ['ARRAY','ARRAY [1..${1:N}] OF ${2:INTEGER}','Πίνακας',['array']]];
+  const K=m.languages.CompletionItemKind,R=m.languages.CompletionItemInsertTextRule.InsertAsSnippet;
+  m.languages.registerCompletionItemProvider(LANG,{provideCompletionItems(md,pos){
+    const w=md.getWordUntilPosition(pos);const range={startLineNumber:pos.lineNumber,endLineNumber:pos.lineNumber,startColumn:w.startColumn,endColumn:w.endColumn};
+    const out=[];
+    for(const [l,t,d,al] of SN){out.push({label:{label:l,description:d},kind:K.Snippet,insertText:t,insertTextRules:R,range,sortText:'1'+l,documentation:{value:'```\n'+t.replace(/\$\{\d+:([^}]*)\}/g,'$1').replace(/\$\d/g,'')+'\n```'}});
+      for(const a of al)out.push({label:{label:a,description:'→ '+l},kind:K.Snippet,insertText:t,insertTextRules:R,range,sortText:'3'+a,filterText:a});}
+    for(const k of KW_LIST)out.push({label:k,kind:K.Keyword,insertText:k,range,sortText:'2'+k});
+    for(const k of TY_LIST)out.push({label:k,kind:K.TypeParameter,insertText:k,range,sortText:'2'+k});
+    for(const k of OP_LIST)out.push({label:k,kind:K.Operator,insertText:k,range,sortText:'2'+k});
+    if(prog){const rn=rawNames();const raw=n=>rn.get(n)||n;const seen=new Set();
+      const add=(n,kind,detail,ins,rule)=>{if(seen.has(n))return;seen.add(n);out.push({label:{label:raw(n),description:detail},kind,insertText:ins||raw(n),insertTextRules:rule,range,sortText:'0'+n});};
+      const sc=subRanges().find(r=>pos.lineNumber>=r.from&&pos.lineNumber<=r.to);
+      if(sc){for(const p of sc.sb.params){const t=sc.sb.inT[p.name]||sc.sb.outT[p.name];add(p.name,K.Variable,t?typeName(t):'παράμετρος');}for(const d of sc.sb.vars)for(const n of d.names)add(n.name,K.Variable,typeName(d.type));}
+      for(const c of prog.consts)add(c.name,K.Constant,'σταθερά');
+      if(!sc)for(const d of prog.vars)for(const n of d.names)add(n.name,K.Variable,typeName(d.type));
+      for(const s of prog.subs)add(s.name,K.Function,s.kind==='F'?'συνάρτηση':'διαδικασία',raw(s.name)+'($1)',R);}
+    return {suggestions:out};}});
+  const dictFor=word=>{const N=norm(word);const L=(LATKEY.get(latinize(N))||N);
+    return DICT.find(d=>norm(d.t).split(/[\s/…]+/).filter(Boolean).some(x=>x===N||x===L||x.split('-').includes(N)))||null;};
+  m.languages.registerHoverProvider(LANG,{provideHover(md,pos){
+    const w=md.getWordAtPosition(pos);if(!w)return null;const range=new m.Range(pos.lineNumber,w.startColumn,pos.lineNumber,w.endColumn);
+    const tk=idAt(md,pos);
+    if(tk&&it&&running&&it.frames.length){const f=it.frames[it.frames.length-1];const c=f.vars.get(tk.v);
+      if(c)return {range,contents:[{value:`**${esc(tk.raw||tk.v)}** · ${esc(typeName(c.type))} · τρέχουσα τιμή`},{value:'```\n'+valStr(c.val)+'\n```'}]};
+      if(it.consts.has(tk.v))return {range,contents:[{value:`**${esc(tk.raw)}** · σταθερά = \`${fmtVal(it.consts.get(tk.v))}\``}]};}
+    if(tk&&prog){const d=declOf(tk.v,pos.lineNumber);if(d){const extra=d.type?' : '+typeName(d.type):d.sub?' ('+d.sub.params.map(p=>(p.ref?'%':'')+p.name).join(', ')+')'+(d.sub.rtype?' : '+typeName(d.sub.rtype):''):d.cst&&d.cst.expr.k==='num'?' = '+d.cst.expr.v:'';
+      return {range,contents:[{value:`**${esc(tk.raw||tk.v)}**${esc(extra)}`},{value:`${d.what}, δηλώνεται στη γραμμή ${d.line}. F12 για μετάβαση, F2 για μετονομασία.`}]};}}
+    const d=dictFor(w.word);if(!d)return null;
+    const cs=[{value:`**${esc(d.t)}** · ${esc(d.c)}`},{value:esc(d.d)}];if(d.s)cs.push({value:'```\n'+d.s+'\n```'});if(d.cc)cs.push({value:'Σε C: `'+d.cc.replace(/`/g,"'")+'`'});if(d.err)cs.push({value:'Προσοχή: '+esc(d.err)});
+    return {range,contents:cs};}});
+  m.languages.registerDefinitionProvider(LANG,{provideDefinition(md,pos){const tk=idAt(md,pos);if(!tk||!prog)return null;const d=declOf(tk.v,pos.lineNumber);if(!d)return null;
+    const at=idTokens(md.getValue()).find(t=>t.line===d.line&&t.v===tk.v);const c=at?at.col:1;return {uri:md.uri,range:new m.Range(d.line,c,d.line,c+(at?(at.raw||at.v).length:1))};}});
+  m.languages.registerReferenceProvider(LANG,{provideReferences(md,pos){const tk=idAt(md,pos);if(!tk)return [];return refs(md,pos.lineNumber,tk.v).map(range=>({uri:md.uri,range}));}});
+  m.languages.registerDocumentHighlightProvider(LANG,{provideDocumentHighlights(md,pos){const tk=idAt(md,pos);if(!tk)return [];return refs(md,pos.lineNumber,tk.v).map(range=>({range,kind:1}));}});
+  m.languages.registerRenameProvider(LANG,{
+    resolveRenameLocation(md,pos){const tk=idAt(md,pos);if(!tk)return {range:new m.Range(pos.lineNumber,pos.column,pos.lineNumber,pos.column),text:'',rejectReason:'Μετονομάζονται μόνο ονόματα μεταβλητών, σταθερών και υποπρογραμμάτων.'};
+      return {range:new m.Range(tk.line,tk.col,tk.line,tk.col+(tk.raw||tk.v).length),text:tk.raw||tk.v};},
+    provideRenameEdits(md,pos,nn){const tk=idAt(md,pos);if(!tk)return {edits:[]};if(!new RegExp(`^[${GR}][${GR}0-9]*$`).test(nn))return {edits:[],rejectReason:'Μη έγκυρο όνομα.'};
+      return {edits:refs(md,pos.lineNumber,tk.v).map(range=>({resource:md.uri,versionId:md.getVersionId(),textEdit:{range,text:nn}}))};}});
+  const SK=m.languages.SymbolKind;
+  m.languages.registerDocumentSymbolProvider(LANG,{provideDocumentSymbols(md){if(!prog)return [];const rn=rawNames(),raw=n=>rn.get(n)||n;
+    const ln=(l)=>{l=Math.max(1,Math.min(l||1,md.getLineCount()));return new m.Range(l,1,l,md.getLineMaxColumn(l));};
+    const sym=(name,detail,kind,l,children,to)=>({name,detail:detail||'',kind,tags:[],range:to?new m.Range(l,1,to,md.getLineMaxColumn(to)):ln(l),selectionRange:ln(l),children:children||[]});
+    const out=[];for(const c of prog.consts)out.push(sym(raw(c.name),'σταθερά',SK.Constant,c.line));
+    for(const d of prog.vars)for(const n of d.names)out.push(sym(raw(n.name),typeName(d.type),SK.Variable,n.line));
+    for(const r of subRanges()){const s=r.sb;const ch=[];for(const d of s.vars)for(const n of d.names)ch.push(sym(raw(n.name),typeName(d.type),SK.Variable,n.line));
+      out.push(sym(raw(s.name),s.kind==='F'?'συνάρτηση':'διαδικασία',SK.Function,s.line,ch,Math.max(s.line,Math.min(r.to,md.getLineCount()))));}
+    if(prog.mainLine)out.push(sym('ΑΡΧΗ (κυρίως πρόγραμμα)','',SK.Module,prog.mainLine));return out;}});
+  m.languages.registerFoldingRangeProvider(LANG,{provideFoldingRanges(md){const out=[],st=[];const n=md.getLineCount();let cm=0;
+    const OPEN={'ΕΑΝ':'ΕΑΝ-ΤΕΛΟΣ','ΓΙΑ':'ΓΙΑ-ΤΕΛΟΣ','ΕΝΟΣΩ':'ΕΝΟΣΩ-ΤΕΛΟΣ','ΕΠΑΝΑΛΑΒΕ':'ΜΕΧΡΙ','ΣΥΝΑΡΤΗΣΗ':'ΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ','ΔΙΑΔΙΚΑΣΙΑ':'ΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ','ΑΡΧΗ':'ΤΕΛΟΣ'};
+    for(let i=1;i<=n;i++){const raw=md.getLineContent(i);
+      if(cm){if(raw.includes('*/')){if(i>cm)out.push({start:cm,end:i,kind:m.languages.FoldingRangeKind.Comment});cm=0;}continue;}
+      if(/^\s*\/\*/.test(raw)&&!raw.includes('*/')){cm=i;continue;}
+      const t=raw.replace(/\/\*.*?\*\//g,'').replace(/\/\/.*$/,'');const mm=/^\s*([Α-ΩA-Zα-ωά-ώ]+(?:\s*-\s*[Α-ΩA-Zα-ωά-ώ]+)?)/.exec(t);if(!mm)continue;const w=norm(mm[1].replace(/\s+/g,''));
+      if(OPEN[w]&&!(w==='ΑΡΧΗ'&&st.some(x=>x.w==='ΣΥΝΑΡΤΗΣΗ'||x.w==='ΔΙΑΔΙΚΑΣΙΑ'))){if(!new RegExp(OPEN[w]).test(norm(t).replace(/\s*-\s*/g,'-')))st.push({w,line:i});continue;}
+      const k=st.map(x=>OPEN[x.w]).lastIndexOf(w);if(k>=0){const o=st[k];st.length=k;if(i-1>o.line)out.push({start:o.line,end:i-1});}}
+    return out;}});
+  m.languages.registerCodeActionProvider(LANG,{provideCodeActions(md,range,ctx){const acts=[];
+    for(const mk2 of ctx.markers){const d=markDiags[+mk2.code];if(!d)continue;const edit=(r,text,title)=>acts.push({title,kind:'quickfix',diagnostics:[mk2],isPreferred:!acts.length,edit:{edits:[{resource:md.uri,versionId:md.getVersionId(),textEdit:{range:r,text}}]}});
+      const r=new m.Range(mk2.startLineNumber,mk2.startColumn,mk2.endLineNumber,mk2.endColumn);
+      if(d.fix)edit(new m.Range(d.fix.line,d.fix.col,d.fix.line,d.fix.col+d.fix.len),d.fix.text,'Γράψε '+d.fix.text);
+      const s=/Μήπως εννοείς «?([^»;]+?)»?;/.exec(d.hint||'');if(s)edit(r,s[1],'Αντικατάσταση με '+s[1]);
+      if(/Λείπει «;»/.test(d.msg))edit(new m.Range(mk2.startLineNumber,mk2.startColumn,mk2.startLineNumber,mk2.startColumn),';','Πρόσθεσε «;»');
+      if(/Βρέθηκε «=» εκεί που αναμενόταν καταχώριση/.test(d.msg)){const ln=md.getLineContent(mk2.startLineNumber);const p=ln.indexOf('=',mk2.startColumn-1);if(p>=0)edit(new m.Range(mk2.startLineNumber,p+1,mk2.startLineNumber,p+2),':=','Άλλαξε το «=» σε «:=»');}}
+    return {actions:acts,dispose(){}};}},{providedCodeActionKinds:['quickfix']});
+
+  body.classList.add('monaco');
+  renderProblems();renderGutter();updTab();
+  editor.setPosition({lineNumber:1,column:1});
+}
+
+// ---------- διακοσμήσεις & δείκτες λαθών στον Monaco ----------
+function showIndent(){const o=model.getOptions();$('#sbInd').textContent=o.insertSpaces?'Διαστήματα: '+o.indentSize:'Tab: '+o.tabSize;}
+let markDiags=[];
+function decorate(){const m=M,n=model.getLineCount();const one=(l,o)=>({range:new m.Range(l,1,l,1),options:o});
+  bpCol.set([...bps].filter(l=>l<=n).map(l=>one(l,{isWholeLine:true,glyphMarginClassName:'bpG',glyphMarginHoverMessage:{value:'Σημείο διακοπής (F9)'},stickiness:1})));
+  const d=[];if(curLine&&curLine<=n)d.push(one(curLine,{isWholeLine:true,className:'curL',glyphMarginClassName:'curG',zIndex:10}));
+  if(errLine&&errLine<=n)d.push(one(errLine,{isWholeLine:true,className:'errL'}));runCol.set(d);}
+const _rp2=renderProblems;renderProblems=function(){_rp2();
+  const e=diags.filter(d=>d.sev==='error').length;$('#sbE').textContent=e;$('#sbW').textContent=diags.length-e;
+  if(!editor)return;const m=M;markDiags=diags.slice();
+  m.editor.setModelMarkers(model,'eap',markDiags.map((d,i)=>{let line=Math.max(1,Math.min(d.line||1,model.getLineCount()));let max=model.getLineMaxColumn(line);
+    let sc=Math.min(Math.max(1,d.col||1),max),ec;let w=model.getWordAtPosition({lineNumber:line,column:sc});
+    const q=/«([^»\s]{2,})»/.exec(d.msg);let hit=null;
+    if(q&&!(w&&norm(w.word)===norm(q[1])))for(let l=line;l>=Math.max(1,line-2)&&!hit;l--){const t=model.getLineContent(l);const k=t.indexOf(q[1]);if(k>=0)hit=[l,k+1,k+1+q[1].length];}
+    if(hit){line=hit[0];sc=hit[1];ec=hit[2];}
+    else if(w&&d.col>1){sc=w.startColumn;ec=w.endColumn;}else if(d.col>1){ec=Math.min(max,sc+1);if(ec===sc){sc=Math.max(1,sc-1);}}else{sc=model.getLineFirstNonWhitespaceColumn(line)||1;ec=max;}
+    return {severity:d.sev==='error'?m.MarkerSeverity.Error:m.MarkerSeverity.Warning,message:d.msg+(d.hint?'\nΣυμβουλή: '+d.hint:''),startLineNumber:line,endLineNumber:line,startColumn:sc,endColumn:Math.max(ec,sc+1),source:'ΕΑΠ',code:String(i)};}));};
+renderProblems();
+}
+</script>
+</body></html>

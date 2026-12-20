@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ψευδοκώδικας ΕΑΠ — Διερμηνέας, Debugger, Λεξικό</title>
+<meta name="claude:search" content="Web IDE για τον ψευδοκώδικα του ΕΑΠ (ΠΛΗ10): επεξεργαστής κώδικα με τα πλήκτρα του VS Code, αυτόματη συμπλήρωση, έλεγχο λαθών, debugger βήμα-βήμα με breakpoints, μεταβλητές, ίχνος, λεξικό όρων και μετάφραση σε C. Φωτεινό, καθαρό περιβάλλον με πλευρική στήλη αρχείων, κάτω πάνελ κονσόλας και γραμμή κατάστασης, όπως ένα μικρό VS Code στον περιηγητή.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20256%20256%22%20width%3D%22256%22%20height%3D%22256%22%3E%3Crect%20width%3D%22256%22%20height%3D%22256%22%20rx%3D%2248%22%20fill%3D%22%2300a86b%22/%3E%3Cg%20transform%3D%22translate%2823.0%2023.0%29%20scale%280.82%29%22%3E%3Cpath%20fill%3D%22%23ffffff%22%20d%3D%22M40%2044H84V112A44%2044%200%200%200%20172%20112V44H216V112A88%2088%200%200%201%2040%20112Z%22/%3E%3Cpath%20fill%3D%22%23ffffff%22%20d%3D%22M92%2020H164V48H148V204H164V236H92V204H108V48H92Z%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--bg2:light-dark(#f6f8f7,#071c13);--bg3:light-dark(#eef2f0,#0c2619);
+--ink:light-dark(#0b0f0d,#e6f2ec);--mut:light-dark(#5f6b66,#8fa89b);--ln:light-dark(#e3e8e5,#163527);
+--em:#00a86b;--emd:light-dark(#00804f,#2fd194);--ems:light-dark(#e3f6ed,#0b3324);
+--pk:#ffd6e0;--pkd:light-dark(#c2185b,#ff8fb1);--pks:light-dark(#fff0f4,#3a1220);
+--er:light-dark(#d32f2f,#ff7b72);--ers:light-dark(#fdecec,#3a1717);--wa:light-dark(#a86200,#e3b341);--was:light-dark(#fff5e0,#33280d);
+--cur:light-dark(#fff4c2,#3d3610);
+--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;
+--ui:Commissioner,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--sw:290px;--ph:260px}
+#console,.fld,pre,code,kbd,table{font-variant-ligatures:none;font-feature-settings:"calt" 0,"liga" 0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--ui);display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--em);outline-offset:1px}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+kbd{font:500 11.5px var(--mono);padding:1px 5px;border:1px solid var(--ln);border-bottom-width:2px;border-radius:4px;background:var(--bg2);color:var(--ink);white-space:nowrap}
+
+/* ---- top bar ---- */
+.top{display:flex;align-items:center;gap:6px;height:48px;padding:0 10px 0 0;border-bottom:1px solid var(--ln);background:var(--bg);flex:none}
+.brand{display:flex;align-items:center;gap:10px;height:100%;padding:0 14px;background:light-dark(#0b0f0d,#0c2619);color:#fff;font-weight:700;font-size:14.5px;letter-spacing:-.01em;white-space:nowrap}
+.brand b{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--em);color:#fff}.brand b svg{width:19px;height:19px}
+.brand span{opacity:.6;font-weight:500}
+.run{display:flex;align-items:center;gap:2px;margin-left:8px;padding:3px;border:1px solid var(--ln);border-radius:10px;background:var(--bg2)}
+.top button,.side button,.panel button,.edbar button,.qp button,.sb button{border:0;background:none;cursor:pointer;border-radius:7px}
+.run button{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;color:var(--ink);white-space:nowrap}
+.run button:hover:not(:disabled){background:var(--bg3)}
+.run button:disabled{opacity:.35;cursor:default}
+.run #bRun{background:var(--em);color:#fff;width:40px;padding:0;justify-content:center}
+.run #bRun:hover{background:var(--emd)}
+.run #bStop:not(:disabled){color:var(--er)}
+.cmd{margin-left:auto;display:flex;align-items:center;gap:10px;height:34px;padding:0 8px 0 12px;border:1px solid var(--ln)!important;border-radius:9px!important;background:var(--bg2)!important;color:var(--mut);min-width:0;max-width:320px;flex:0 1 300px}
+.cmd:hover{border-color:var(--em)!important;color:var(--ink)}
+.cmd span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .ib{display:grid;place-items:center;width:34px;height:34px;color:var(--mut)}.top .ib:hover{background:var(--bg3);color:var(--ink)}
+@media(max-width:1060px){.run button .t{display:none}}
+@media(max-width:720px){.brand span,.cmd span,.cmd kbd{display:none}.cmd{flex:0 0 auto;padding:0 9px}.run{margin-left:4px}}
+
+/* ---- work area ---- */
+.work{flex:1;display:flex;min-height:0;position:relative}
+.act{width:48px;flex:none;background:var(--em);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px}
+.act button{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:9px;background:none;color:#fff;opacity:.72;cursor:pointer;position:relative}
+.act button:hover{opacity:1;background:rgba(255,255,255,.14)}
+.act button.on{opacity:1;background:rgba(0,0,0,.2)}
+.act button svg.i{width:20px;height:20px}
+.act .sp{flex:1}
+.act .dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--pk);display:none}
+body.dbg .act .dot{display:block}
+.side{width:var(--sw);flex:none;display:flex;flex-direction:column;border-right:1px solid var(--ln);background:var(--bg2);min-height:0}
+body.noside .side,body.noside .rsz{display:none}
+.side h2{margin:0;height:38px;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;font-size:12.5px;font-weight:600;color:var(--mut);flex:none}
+.side h2 .grow{flex:1}
+.side h2 button{display:grid;place-items:center;width:28px;height:28px;color:var(--mut)}.side h2 button:hover{background:var(--bg3);color:var(--ink)}
+.view{display:none;flex:1;min-height:0;overflow:auto;padding:0 10px 14px}.view.on{display:block}
+.sec{margin:6px 0 14px}
+.sec>h3{margin:0 0 4px;padding:0 4px;font-size:12px;font-weight:600;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 12px}
+.row button{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--ln)!important;background:var(--bg)!important;font-size:13px}
+.row button:hover{border-color:var(--em)!important}
+.fl{list-style:none;margin:0;padding:0}
+.fl li{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 8px;border-radius:7px;cursor:pointer;font-size:13.5px}
+.fl li:hover{background:var(--bg3)}
+.fl li.on{background:var(--ems);color:var(--emd);font-weight:600}
+.fl li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl li .x{display:grid;place-items:center;width:24px;height:24px;color:var(--mut);visibility:hidden}
+.fl li:hover .x,.fl li .x.sure{visibility:visible}.fl li .x.sure{width:auto;padding:0 6px;color:var(--er);font-size:12px}
+.fl li svg.i{color:var(--mut)}
+.fl .empty{color:var(--mut);cursor:default;font-size:13px}.fl .empty:hover{background:none}
+.rsz{width:5px;margin-left:-3px;cursor:col-resize;flex:none;z-index:5}
+.rsz:hover,.rsz.drag,.rszh:hover,.rszh.drag{background:var(--em)}
+@media(max-width:760px){.side{position:absolute;left:48px;top:0;bottom:0;z-index:20;width:min(320px,calc(100% - 60px));box-shadow:8px 0 24px rgba(0,0,0,.12)}.rsz{display:none}}
+
+.center{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.edbar{display:flex;align-items:stretch;height:38px;border-bottom:1px solid var(--ln);background:var(--bg2);flex:none}
+.ftab{display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--bg);border-right:1px solid var(--ln);margin-bottom:-1px;font-size:13px;font-weight:500;max-width:60%;border-top:2px solid var(--em)}
+.ftab .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ftab .dirty{width:8px;height:8px;border-radius:50%;background:var(--ink);display:none}.ftab.mod .dirty{display:block}
+.ftab svg.i{color:var(--em)}
+.edbar .tools{margin-left:auto;display:flex;align-items:center;gap:4px;padding:0 6px}
+.edbar .tools button{display:flex;align-items:center;gap:6px;height:30px;padding:0 9px;color:var(--mut);font-size:13px}
+.edbar .tools button:hover{background:var(--bg3);color:var(--ink)}
+.edbar select{height:30px;border:1px solid var(--ln);border-radius:7px;background:var(--bg);padding:0 6px;font-size:13px;color:var(--mut);max-width:170px}
+@media(max-width:600px){.edbar .tools .t{display:none}}
+#edhost{flex:1;position:relative;min-height:80px;background:var(--bg)}
+#mon{position:absolute;inset:0;display:none}
+body.monaco #mon{display:block}body.monaco .ed{display:none}
+
+/* fallback editor (textarea) */
+.ed{display:flex;position:absolute;inset:0;font:13px/20px var(--mono)}
+#gut{width:54px;overflow:hidden;background:var(--bg2);border-right:1px solid var(--ln);padding:8px 0;user-select:none;text-align:right;color:var(--mut)}
+#gut div{height:20px;padding-right:6px;cursor:pointer;white-space:nowrap}
+#gut .bp::before{content:"●";color:var(--er);margin-right:3px}
+#gut .e::after{content:"✖";color:var(--er);margin-left:3px;font-size:10px}#gut .w::after{content:"▲";color:var(--wa);margin-left:3px;font-size:10px}
+#gut .cur{background:var(--cur);color:var(--ink)}
+#wrap{position:relative;flex:1;min-width:0}
+#hl{position:absolute;left:0;right:0;top:8px;height:20px;background:var(--cur);pointer-events:none;display:none}#hl.err{background:var(--ers)}
+#hlay{position:absolute;inset:0;margin:0;padding:8px 10px;font:inherit;white-space:pre;overflow:hidden;pointer-events:none;color:var(--ink);tab-size:4}
+#hlay .k{color:var(--emd);font-weight:600}#hlay .t{color:var(--pkd)}#hlay .s{color:var(--wa)}#hlay .n{color:#1565c0}#hlay .c{color:var(--mut);font-style:italic}#hlay .o{color:var(--pkd)}
+#src{position:absolute;inset:0;width:100%;height:100%;border:0;outline:0;resize:none;padding:8px 10px;background:transparent;color:transparent;caret-color:var(--ink);font:inherit;white-space:pre;overflow:auto;tab-size:4}
+.loading{position:absolute;right:12px;bottom:10px;font-size:12px;color:var(--mut);background:var(--bg2);border:1px solid var(--ln);border-radius:6px;padding:3px 8px;z-index:3}
+body.monaco .loading{display:none}
+
+/* ---- bottom panel ---- */
+.rszh{height:5px;margin-top:-3px;cursor:row-resize;flex:none;z-index:5}
+.panel{height:var(--ph);flex:none;display:flex;flex-direction:column;border-top:1px solid var(--ln);background:var(--bg);min-height:0}
+body.nopanel .panel,body.nopanel .rszh{display:none}
+body.maxpanel .panel{height:auto;flex:1}body.maxpanel #edhost,body.maxpanel .edbar,body.maxpanel .rszh{display:none}
+.ptabs{display:flex;align-items:stretch;height:36px;padding:0 6px;flex:none;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:6px;padding:0 10px;border:0;background:none;color:var(--mut);font-size:12.5px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink)}
+.tab .bd{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;font-size:11px;line-height:17px;color:#fff;background:var(--mut);text-align:center}
+.tab .bd.e{background:var(--er)}.tab .bd.w{background:var(--wa)}
+.ptabs .grow{flex:1}
+.ptabs .pb{display:grid;place-items:center;width:30px;align-self:center;height:28px;color:var(--mut)}.ptabs .pb:hover{background:var(--bg3);color:var(--ink)}
+.pane{display:none;flex:1;min-height:0;overflow:auto;padding:4px 14px 12px}.pane.on{display:block}
+
+/* console */
+.stdin{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.stdin label{font-size:12px;color:var(--mut);white-space:nowrap}
+.fld{flex:1;height:32px;border:1px solid var(--ln);border-radius:7px;padding:0 10px;background:var(--bg2);font:13px var(--mono)}
+.fld:focus{border-color:var(--em);outline:none;background:var(--bg)}
+#console{font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word;margin:0;min-height:1.5em}
+#console .in{color:var(--emd);font-weight:500}#console .rt{color:var(--er);font-weight:600}
+#console:empty::before{content:"Η έξοδος του προγράμματος εμφανίζεται εδώ. Πάτα F5 για εκτέλεση· όταν ζητηθούν τιμές, γράψε τες εδώ (και πολλές μαζί, με κενό).";color:var(--mut);font-family:var(--ui)}
+#inrow{display:none;gap:8px;margin-top:8px;align-items:center;padding:8px;border-radius:9px;background:var(--pks);border:1px solid var(--pk)}#inrow.on{display:flex}
+#inrow span{font-size:13px;font-weight:600;white-space:nowrap}
+#inrow input{flex:1;height:32px;border:1px solid var(--pkd);border-radius:7px;padding:0 10px;background:var(--bg);font:14px var(--mono)}
+#inrow button{height:32px;padding:0 12px;background:var(--ink)!important;color:var(--bg);font-weight:600}
+
+/* tables, vars, trace, problems, dictionary (generated by the engine) */
+.pane table,.view table{border-collapse:collapse;font:12.5px var(--mono)}
+.pane th,.pane td,.view th,.view td{border:1px solid var(--ln);padding:3px 8px;text-align:right}
+.pane th,.view th{background:var(--bg2);position:sticky;top:0;font-weight:600}
+td.l,th.l{text-align:left!important}.chg{background:var(--cur)}
+.frame{margin-bottom:14px}.frame h4{margin:0 0 6px;font:600 13px var(--ui)}.frame h4 span{color:var(--mut);font-weight:400}
+.arr td{min-width:30px;text-align:center!important}.arr td.i{background:var(--bg2);color:var(--mut)}
+.heap{display:flex;flex-wrap:wrap;gap:8px}.node{border:1px solid var(--ln);border-radius:8px;padding:5px 8px;background:var(--bg)}.node.held{border-color:var(--em)}.node b{font-size:12.5px}.node .own{font-size:11px;color:var(--emd);margin-left:6px}.node table{margin-top:3px}.node td.ptr{color:var(--pkd)}
+.dg{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;margin-bottom:6px;cursor:pointer;border:1px solid transparent}
+.dg:hover{border-color:var(--ln)}
+.dg.error{background:var(--ers)}.dg.warning{background:var(--was)}
+.dg b{flex:none;min-width:62px;font-size:12.5px}.dg.error b{color:var(--er)}.dg.warning b{color:var(--wa)}.dg small{display:block;color:var(--mut);margin-top:2px}
+.dg button,.pane>div>button,.pane>button{height:28px;padding:0 10px;border:1px solid var(--ln)!important;background:var(--bg)!important;font-size:12.5px;flex:none}
+.ok{color:var(--emd);font-weight:600}
+pre.code{background:var(--bg2);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font:12.5px/1.55 var(--mono);margin:6px 0;white-space:pre-wrap}
+.card{border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin-bottom:9px;background:var(--bg)}
+.card h3{margin:0 0 3px;font:600 14px var(--mono);color:var(--emd)}.cat{font-size:11.5px;color:var(--mut)}
+.card .er{color:var(--er);font-size:12.5px;margin-top:4px}
+.card button{height:28px;padding:0 10px;border:1px solid var(--ln)!important;background:var(--bg2)!important;font-size:12.5px}
+.card code{font-family:var(--mono);font-size:12.5px}
+.muted{color:var(--mut)}
+.tool{display:flex;gap:6px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+.tool button{height:28px;padding:0 10px;border:1px solid var(--ln)!important;background:var(--bg)!important;font-size:12.5px}
+#dq{height:34px;font-family:var(--ui);font-size:14px}
+
+/* debug view */
+.bpl li{font:13px var(--mono)}.bpl li.empty{font:13px var(--ui)}
+.bpl li i{width:10px;height:10px;border-radius:50%;background:var(--er);flex:none}
+.dbginfo{padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln);font-size:13px;margin-bottom:12px;color:var(--mut)}
+body.dbg .dbginfo{background:var(--pks);border-color:var(--pk);color:var(--ink)}
+
+/* shortcuts */
+.keys{width:100%;border-collapse:collapse;font-size:13px}
+.keys td{padding:5px 4px;border-bottom:1px solid var(--ln);vertical-align:top}
+.keys td:last-child{text-align:right}
+.keys tr:hover td{background:var(--bg3)}
+.keys td:last-child{white-space:nowrap}
+
+/* status bar */
+.sb{height:26px;flex:none;display:flex;align-items:center;gap:2px;padding:0 6px;background:var(--ink);color:var(--bg);font-size:12px}
+body.dbg .sb{background:var(--pk);color:#3a0f1d}
+.sb button,.sb span{display:flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:5px;color:inherit;font-size:12px;white-space:nowrap}
+.sb button:hover{background:rgba(127,127,127,.25)}
+.sb svg.i{width:14px;height:14px}
+.sb .grow{flex:1;min-width:0;padding:0}
+#status{overflow:hidden;text-overflow:ellipsis;display:block;line-height:22px}
+@media(max-width:600px){.sb .hide{display:none}}
+
+/* quick pick */
+.qp{position:fixed;inset:0;z-index:100;display:none;justify-content:center;align-items:flex-start;padding-top:58px;background:rgba(0,0,0,.08)}
+.qp.on{display:flex}
+.qp .box{width:min(560px,calc(100% - 24px));background:var(--bg);border:1px solid var(--ln);border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.18);overflow:hidden}
+.qp input{width:100%;height:46px;border:0;border-bottom:1px solid var(--ln);padding:0 16px;font-size:16px;background:var(--bg);outline:none}
+.qp ul{list-style:none;margin:0;padding:6px;max-height:min(420px,60vh);overflow:auto}
+.qp li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+.qp li .d{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap}
+.qp li.on{background:var(--ems);color:var(--emd)}
+.qp li svg.i{color:var(--mut)}
+
+/* monaco decorations */
+.bpG{background:var(--er);border-radius:50%;width:10px!important;height:10px!important;margin:5px 0 0 6px}
+.bpH{background:var(--er);opacity:.3;border-radius:50%;width:10px!important;height:10px!important;margin:5px 0 0 6px}
+.curG{margin-left:4px}.curG::before{content:"";display:block;width:0;height:0;margin-top:4px;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid #e8a400}
+.curL{background:var(--cur)}
+.errL{background:var(--ers)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<header class="top">
+  <div class="brand" title="Ψευδοκώδικας ΕΑΠ"><b><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M48 52H80V116A48 48 0 0 0 176 116V52H208V116A80 80 0 0 1 48 116Z"/><path fill="currentColor" d="M96 28H160V52H144V200H160V228H96V200H112V52H96Z"/></svg></b>Ψευδοκώδικας <span>ΕΑΠ · ΠΛΗ10</span></div>
+  <div class="run" role="toolbar" aria-label="Εκτέλεση και αποσφαλμάτωση">
+    <button id="bRun" title="Εκτέλεση (F5)" aria-label="Εκτέλεση"></button>
+    <button id="bOver" title="Βήμα πάνω από κλήση (F10)"><svg class="i" viewBox="0 0 16 16"><path d="M2 9a6 6 0 0 1 11-3"/><path d="M13.5 2.5V6H10"/><circle cx="8" cy="12.5" r="1.6"/></svg><span class="t">Πάνω από</span></button>
+    <button id="bStep" title="Βήμα μέσα (F11)"><svg class="i" viewBox="0 0 16 16"><path d="M8 2v7"/><path d="M4.5 6 8 9.5 11.5 6"/><circle cx="8" cy="13" r="1.6"/></svg><span class="t">Βήμα</span></button>
+    <button id="bOut" title="Έξοδος από υποπρόγραμμα (Shift+F11)"><svg class="i" viewBox="0 0 16 16"><path d="M8 10V2.5"/><path d="M4.5 6 8 2.5 11.5 6"/><circle cx="8" cy="13" r="1.6"/></svg><span class="t">Έξοδος</span></button>
+    <button id="bBack" title="Πίσω ένα βήμα (F7)"><svg class="i" viewBox="0 0 16 16"><path d="M6 4 2.5 7.5 6 11"/><path d="M2.5 7.5H10a3.5 3.5 0 0 1 0 7H8"/></svg><span class="t">Πίσω</span></button>
+    <button id="bStop" title="Τερματισμός (Shift+F5)"><svg class="i" viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg><span class="t">Στοπ</span></button>
+  </div>
+  <button class="cmd" id="bCmd" title="Παλέτα εντολών"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span>Εντολές, αρχεία, πλήκτρα…</span><kbd data-k="Ctrl+Shift+P">Ctrl+Shift+P</kbd></button>
+  <button class="ib" id="bKeysTop" title="Συντομεύσεις πληκτρολογίου (Ctrl+K Ctrl+S)"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M5 10h6"/></svg></button>
+</header>
+<div class="work">
+  <nav class="act" aria-label="Προβολές">
+    <button data-v="files" class="on" title="Αρχεία (Ctrl+Shift+E)"><svg class="i" viewBox="0 0 16 16"><path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5z"/><path d="M9 1.5v4h4"/></svg></button>
+    <button data-v="debug" title="Εκτέλεση και αποσφαλμάτωση (Ctrl+Shift+D)"><svg class="i" viewBox="0 0 16 16"><path d="M4.5 2.5v11l9-5.5z"/></svg><i class="dot"></i></button>
+    <button data-v="dict" title="Λεξικό όρων"><svg class="i" viewBox="0 0 16 16"><path d="M2.5 3a1 1 0 0 1 1-1H8v12H3.5a1 1 0 0 1-1-1z"/><path d="M8 2h4.5a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H8"/></svg></button>
+    <span class="sp"></span>
+    <button data-v="keys" title="Συντομεύσεις πληκτρολογίου (Ctrl+K Ctrl+S)"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M5 10h6"/></svg></button>
+  </nav>
+  <aside class="side">
+    <h2><span class="grow" id="sideTitle">Αρχεία</span><button id="bSideClose" title="Κλείσιμο πλευρικής στήλης (Ctrl+B)"><svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></h2>
+    <div class="view on" id="vFiles">
+      <div class="row">
+        <button id="bNew" title="Νέο πρόγραμμα"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>Νέο</button>
+        <button id="bOpen" title="Άνοιγμα αρχείου .eap / .txt (Ctrl+O)"><svg class="i" viewBox="0 0 16 16"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg>Άνοιγμα</button>
+        <button id="bSave" title="Αποθήκευση στον περιηγητή (Ctrl+S)"><svg class="i" viewBox="0 0 16 16"><path d="M2.5 2.5h9l2 2v9h-11z"/><path d="M5 2.5v3.5h5V2.5M5 13.5v-4h6v4"/></svg>Αποθήκευση</button>
+        <button id="bCopySrc" title="Αντιγραφή κώδικα στο πρόχειρο">Αντιγραφή κώδικα</button>
+        <input type="file" id="fOpen" accept=".eap,.txt,.psc,.psk,text/plain" hidden>
+      </div>
+      <div class="sec"><h3>Αποθηκευμένα στον περιηγητή</h3><ul class="fl" id="savedList"></ul></div>
+      <div class="sec"><h3>Παραδείγματα από το υλικό</h3><ul class="fl" id="exList"></ul></div>
+      <select id="ex" hidden><option value="">Παραδείγματα…</option></select>
+      <select id="saved" hidden><option value="">Αποθηκευμένα…</option></select>
+    </div>
+    <div class="view" id="vDebug">
+      <div class="dbginfo" id="dbgInfo">Πάτα <kbd>F5</kbd> για εκτέλεση ή <kbd>F11</kbd> για βήμα-βήμα. Κλικ αριστερά από τον αριθμό γραμμής ή <kbd>F9</kbd> βάζει σημείο διακοπής.</div>
+      <div class="sec"><h3 style="display:flex;align-items:center">Σημεία διακοπής<span style="flex:1"></span><button id="bClear" title="Σβήσιμο όλων" style="height:24px;padding:0 8px;font-size:12px;color:var(--mut)">Σβήσιμο όλων</button></h3><ul class="fl bpl" id="bpList"></ul></div>
+      <div class="sec"><h3>Μεταβλητές και στοίβα κλήσεων</h3><div id="pVar"></div></div>
+    </div>
+    <div class="view" id="vDict"><div id="pDic"><div class="tool"><input class="fld" id="dq" placeholder="Αναζήτηση όρου: ΕΝΟΣΩ, DIV, πίνακας…"></div><div id="dlist"></div></div></div>
+    <div class="view" id="vKeys"><p class="muted" style="margin:0 4px 10px;font-size:13px">Τα πλήκτρα του Visual Studio Code. Σε Mac το <kbd>Ctrl</kbd> γίνεται <kbd>⌘</kbd>. Όλες οι εντολές είναι και στην παλέτα (<kbd data-k="Ctrl+Shift+P">Ctrl+Shift+P</kbd>).</p><div id="keysList"></div></div>
+  </aside>
+  <div class="rsz" id="rsz" title="Σύρε για αλλαγή πλάτους"></div>
+  <section class="center">
+    <div class="edbar">
+      <div class="ftab" id="ftab"><svg class="i" viewBox="0 0 16 16"><path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5z"/><path d="M9 1.5v4h4"/></svg><span class="nm" id="fname">πρόγραμμα.eap</span><i class="dirty" title="Μη αποθηκευμένες αλλαγές"></i></div>
+      <div class="tools">
+        <select id="snip" title="Εισαγωγή έτοιμης δομής στη θέση του κέρσορα"><option value="">Εισαγωγή δομής…</option></select>
+        <button id="bFmt" title="Στοίχιση εγγράφου (Shift+Alt+F)"><svg class="i" viewBox="0 0 16 16"><path d="M2 3.5h12M5 6.5h9M5 9.5h9M2 12.5h12"/></svg><span class="t">Στοίχιση</span></button>
+      </div>
+    </div>
+    <div id="edhost">
+      <div id="mon"></div>
+      <div class="ed"><div id="gut"></div><div id="wrap"><div id="hl"></div><pre id="hlay"></pre><textarea id="src" spellcheck="false" wrap="off" aria-label="Πηγαίος κώδικας"></textarea></div></div>
+      <div class="loading" id="loading">Φόρτωση επεξεργαστή…</div>
+    </div>
+    <div class="rszh" id="rszh" title="Σύρε για αλλαγή ύψους"></div>
+    <section class="panel" id="panel">
+      <div class="ptabs" id="tabs" role="tablist">
+        <button class="tab on" data-p="pCon">Κονσόλα</button>
+        <button class="tab" data-p="pPr">Προβλήματα <span class="bd" id="bdg">0</span></button>
+        <button class="tab" data-p="pTr">Ίχνος</button>
+        <button class="tab" data-p="pC">Κώδικας C</button>
+        <span class="grow"></span>
+        <button class="pb" id="bPMax" title="Μεγιστοποίηση πάνελ"><svg class="i" viewBox="0 0 16 16"><path d="m4 10 4-4 4 4"/></svg></button>
+        <button class="pb" id="bPClose" title="Κλείσιμο πάνελ (Ctrl+J)"><svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="pane on" id="pCon">
+        <input id="preIn" type="hidden">
+        <pre id="console"></pre>
+        <div id="inrow"><span id="inlab"></span><input id="inbox" autocomplete="off"><button id="inok">Enter</button></div>
+      </div>
+      <div class="pane" id="pPr"></div>
+      <div class="pane" id="pTr"></div>
+      <div class="pane" id="pC"><div class="tool"><button id="bCopy">Αντιγραφή</button><span class="muted">Μετάφραση με τους κανόνες του «Οδηγού C: Μετατροπή ψευδοκώδικα σε C»</span></div><pre class="code" id="ccode"></pre></div>
+    </section>
+  </section>
+</div>
+<footer class="sb">
+  <button id="sbProb" title="Προβλήματα (Ctrl+Shift+M)"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="m6 6 4 4M10 6l-4 4"/></svg><b id="sbE">0</b><svg class="i" viewBox="0 0 16 16"><path d="M8 2.5 14 13H2z"/><path d="M8 7v2.5M8 11.3h.01"/></svg><b id="sbW">0</b></button>
+  <span class="grow"><span id="status">Έτοιμο</span></span>
+  <span id="sbPos" class="hide">Γρ. 1, Στ. 1</span>
+  <span class="hide" id="sbInd">Διαστήματα: 2</span>
+  <button id="sbKeys" class="hide" title="Συντομεύσεις">Πλήκτρα: VS Code</button>
+  <span class="hide">Ψευδοκώδικας ΕΑΠ</span>
+</footer>
+<div class="qp" id="qp"><div class="box"><input id="qpIn" autocomplete="off" spellcheck="false" aria-label="Γρήγορη αναζήτηση"><ul id="qpList"></ul></div></div>
