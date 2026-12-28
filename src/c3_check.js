@@ -58,7 +58,7 @@ function check(prog,diags){
             undeclared(e);return null;}
           s.used=true;const t=s.type;if(t.k==='POINTER'||t.k==='REC'||t.k==='LIST'){if(e.idx.length)E(e.line,`Η «${e.name}» δεν είναι πίνακας.`,null,e.col);return tstr(t);}
           if(t.k==='ARRAY'){
-            if(e.idx.length===0){if(ctx!=='arg'&&ctx!=='assignArr')E(e.line,`Ο πίνακας «${e.name}» χρησιμοποιείται χωρίς δείκτη.`,`Γράψε π.χ. ${e.name}[Ι]. Ολόκληρος πίνακας επιτρέπεται μόνο ως όρισμα υποπρογράμματος.`,e.col);return ctx==='arg'?'ARRAY':tstr(t.of);}
+            if(e.idx.length===0){if(t.of.k==='CHAR'&&t.dims.length===1&&ctx!=='arg')return 'STRING';if(ctx!=='arg'&&ctx!=='assignArr')E(e.line,`Ο πίνακας «${e.name}» χρησιμοποιείται χωρίς δείκτη.`,`Γράψε π.χ. ${e.name}[Ι]. Ολόκληρος πίνακας επιτρέπεται μόνο ως όρισμα υποπρογράμματος.`,e.col);return ctx==='arg'?'ARRAY':tstr(t.of);}
             if(e.idx.length!==t.dims.length)E(e.line,`Ο πίνακας «${e.name}» έχει ${t.dims.length} διάσταση(ες) αλλά δόθηκαν ${e.idx.length} δείκτες.`,null,e.col);
             e.idx.forEach((ix,i)=>{const it=typeOf(ix);if(it&&it!=='INTEGER')E(ix.line||e.line,`Ο δείκτης του «${e.name}» πρέπει να είναι ακέραιος (βρέθηκε ${it}).`);
               const c=cval(ix),d=t.dims[i];if(c!=null&&d){const lo=cval(d[0]),hi=cval(d[1]);if(lo!=null&&hi!=null&&(c<lo||c>hi))E(e.line,`Ο δείκτης ${c} είναι εκτός ορίων του «${e.name}» (${lo}..${hi}).`,'Οι πίνακες στον ψευδοκώδικα ξεκινούν από το 1.',e.col);}});
@@ -104,7 +104,7 @@ function check(prog,diags){
         const sym=lookup(tn);const tt=typeOf(s.target,'assignArr');
         if(sym){sym.set=true;modified.add(tn);if(loopVars.includes(tn))W(s.line,`Η μεταβλητή «${tn}» αλλάζει μέσα στο ΓΙΑ που τη χρησιμοποιεί ως μετρητή.`,'Αυτό συνήθως προκαλεί λάθος αριθμό επαναλήψεων.');}
         const et=typeOf(s.expr);if(!assignable(tt,et))E(s.line,`Δεν μπορεί να καταχωριστεί ${et} στη «${tn}» που είναι ${tt}.`,et==='REAL'&&tt==='INTEGER'?'Ο πραγματικός δεν χωράει σε ακέραιο· άλλαξε τον τύπο της μεταβλητής ή χρησιμοποίησε DIV.':null);
-        if(sym&&sym.type.k==='ARRAY'&&s.target.idx.length===0)E(s.line,`Δεν γίνεται καταχώριση σε ολόκληρο πίνακα «${tn}».`);
+        if(sym&&sym.type.k==='ARRAY'&&s.target.idx.length===0&&tt!=='STRING')E(s.line,`Δεν γίνεται καταχώριση σε ολόκληρο πίνακα «${tn}».`);
         break;}
       case 'read':for(const t of s.targets){if(t.k!=='var'){typeOf(t);continue;}const sym=lookup(t.name);typeOf(t);if(sym){sym.set=true;modified.add(t.name);}}break;
       case 'print':s.args.forEach(a=>typeOf(a));break;
@@ -142,7 +142,7 @@ function check(prog,diags){
       else{if(pr.ref&&!sb.outT[pr.name])W(sb.line,`Η «%${pr.name}» θα έπρεπε να δηλώνεται και στην ΕΞΟΔΟΣ.`);
         if(!pr.ref&&sb.outT[pr.name])W(sb.line,`Η «${pr.name}» είναι στην ΕΞΟΔΟΣ· στη λίστα παραμέτρων γράψ’ την με «%».`);
         sc.set(pr.name,{type:t,line:sb.line,used:true,set:true});}}
-    for(const k of [...Object.keys(sb.inT),...Object.keys(sb.outT)])if(!names.has(k))W(sb.line,`Η «${k}» δηλώνεται στη ΔΙΕΠΑΦΗ αλλά δεν υπάρχει στις παραμέτρους.`);
+    for(const k of [...Object.keys(sb.inT),...Object.keys(sb.outT)])if(!names.has(k)&&!(k===sb.name&&sb.kind==='F'))W(sb.line,`Η «${k}» δηλώνεται στη ΔΙΕΠΑΦΗ αλλά δεν υπάρχει στις παραμέτρους.`);
     for(const d of sb.vars)for(const n of d.names){if(sc.has(n.name))E(n.line,`Η τοπική «${n.name}» υπάρχει ήδη ως παράμετρος.`);sc.set(n.name,{type:d.type,line:n.line,used:false,set:false});}
     const mod=checkBody(sb.body,sc,sb);
     if(sb.kind==='F'&&!mod.has(sb.name))E(sb.line,`Η συνάρτηση «${sb.name}» δεν δίνει ποτέ τιμή στο όνομά της.`,`Πρόσθεσε μια καταχώριση ${sb.name} := ... πριν το ΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ.`);

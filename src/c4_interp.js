@@ -6,13 +6,16 @@ function fmtVal(v){if(v===undefined)return '—';if(v===null)return 'NIL';if(typ
 function hasCall(e){if(!e)return false;if(e._hc!==undefined)return e._hc;let r=false;
   if(e.k==='call')r=true;else if(e.k==='bin')r=hasCall(e.l)||hasCall(e.r);else if(e.k==='un')r=hasCall(e.e);
   else if(e.k==='var')r=e.idx.some(hasCall);else if(e.k==='field')r=hasCall(e.base)||e.idx.some(hasCall);else if(e.k==='deref')r=hasCall(e.base);return e._hc=r;}
+const isChars=a=>a&&a.dims&&a.of==='CHAR'&&a.dims.length===1;
+const charsToStr=a=>{const k=a.data.indexOf(undefined);return (k<0?a.data:a.data.slice(0,k)).join('');};
+function strToChars(a,v,name,line){if(String(v).length>a.data.length)throw new RErr(`Το κείμενο «${v}» έχει ${String(v).length} χαρακτήρες αλλά ο πίνακας «${name}» χωράει ${a.data.length}.`,line);a.data.fill(undefined);[...String(v)].forEach((c,i)=>a.data[i]=c);}
 class Interp{
   constructor(prog){this.prog=prog;this.consts=new Map();this.subs=new Map(prog.subs.map(s=>[s.name,s]));
     this.frames=[];this.steps=0;this.maxSteps=3000000;this.maxDepth=1500;this.out='';this.nid=0;this.heap=[];this.types=new Map((prog.types||[]).map(t=>[t.name,t]));}
   nodeGet(n,e,idx){if(n===undefined)throw new RErr('Ο δείκτης δεν έχει πάρει τιμή (δεν αρχικοποιήθηκε).',e.line,'Δώσε του τιμή: NIL ή ΥΠΟΛΟΓΙΣΕ ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ(...).');
     if(n===null)throw new RErr(`Πρόσβαση στο πεδίο «${e.field}» μέσω NIL.`,e.line,'Ο δείκτης δείχνει σε τίποτα· έλεγξε  δείκτης <> NIL  πριν από το ^.');
     const cell=n.f[e.field];if(e.idx.length){const a=cell.val;const c={val:a};const o=this.offset(c,idx,e.field,e.line);const v=a.data[o];if(v===undefined)throw new RErr(`Το στοιχείο ${e.field}[${idx.join(',')}] δεν έχει τιμή.`,e.line);return v;}
-    if(cell.val===undefined)throw new RErr(`Το πεδίο «${e.field}» του κόμβου #${n.id} δεν έχει πάρει τιμή.`,e.line,'Δώσε τιμή στο πεδίο μετά τη δημιουργία του κόμβου.');return cell.val;}
+    if(cell.val===undefined)throw new RErr(`Το πεδίο «${e.field}» του κόμβου #${n.id} δεν έχει πάρει τιμή.`,e.line,'Δώσε τιμή στο πεδίο μετά τη δημιουργία του κόμβου.');return isChars(cell.val)?charsToStr(cell.val):cell.val;}
   newNode(tname){const td=this.types.get(tname);const n={id:++this.nid,type:tname,f:{}};for(const f of td.fields)n.f[f.name]={type:f.type,val:this.mkVal(f.type)};this.heap.push(n);return n;}
   // --- μνήμη ---
   mkVal(t){if(t.k!=='ARRAY')return undefined;
@@ -33,7 +36,7 @@ class Interp{
   evs(e){switch(e.k){
     case 'num':return e.v;case 'str':return e.v;case 'bool':return e.v;case 'eoln':return '\n';
     case 'var':{const c=this.cell(e.name,e.line);
-      if(e.idx.length===0){if(c.val===undefined)throw new RErr(`Η μεταβλητή «${e.name}» χρησιμοποιείται χωρίς να έχει πάρει τιμή.`,e.line,'Αρχικοποίησέ την (π.χ. με καταχώριση ή ΔΙΑΒΑΣΕ) πριν τη διαβάσεις.');return c.val;}
+      if(e.idx.length===0){if(c.val===undefined)throw new RErr(`Η μεταβλητή «${e.name}» χρησιμοποιείται χωρίς να έχει πάρει τιμή.`,e.line,'Αρχικοποίησέ την (π.χ. με καταχώριση ή ΔΙΑΒΑΣΕ) πριν τη διαβάσεις.');return isChars(c.val)?charsToStr(c.val):c.val;}
       const idx=e.idx.map(x=>this.evs(x));const v=c.val.data[this.offset(c,idx,e.name,e.line)];
       if(v===undefined)throw new RErr(`Το στοιχείο ${e.name}[${idx.join(',')}] δεν έχει πάρει τιμή.`,e.line);return v;}
     case 'nil':return null;
@@ -69,12 +72,12 @@ class Interp{
       if(n===undefined)throw new RErr('Ο δείκτης δεν έχει πάρει τιμή.',line,'Δώσε του τιμή: NIL ή ΥΠΟΛΟΓΙΣΕ ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ(...).');
       if(n===null)throw new RErr(`Εγγραφή στο πεδίο «${target.field}» μέσω NIL.`,line,'Δημιούργησε πρώτα κόμβο με ΥΠΟΛΟΓΙΣΕ ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ.');
       const cell=n.f[target.field];const bt=cell.type.k==='ARRAY'?cell.type.of:cell.type;
-      if(target.idx.length===0){cell.val=this.coerce(bt,v,target.field,line);return;}
+      if(target.idx.length===0){if(isChars(cell.val))strToChars(cell.val,v,target.field,line);else cell.val=this.coerce(bt,v,target.field,line);return;}
       const idx=[];for(const x of target.idx)idx.push(yield* this.ev(x));cell.val.data[this.offset(cell,idx,target.field,line)]=this.coerce(bt,v,target.field,line);return;}
     const c=this.cell(target.name,line);
     if(c.isConst)throw new RErr(`Η «${target.name}» είναι σταθερά.`,line);
     const bt=c.type.k==='ARRAY'?c.type.of:c.type;
-    if(target.idx.length===0){if(c.type.k==='ARRAY')throw new RErr('Καταχώριση σε ολόκληρο πίνακα.',line);c.val=this.coerce(bt,v,target.name,line);return;}
+    if(target.idx.length===0){if(isChars(c.val)){strToChars(c.val,v,target.name,line);return;}if(c.type.k==='ARRAY')throw new RErr('Καταχώριση σε ολόκληρο πίνακα.',line);c.val=this.coerce(bt,v,target.name,line);return;}
     const idx=[];for(const x of target.idx)idx.push(yield* this.ev(x));
     c.val.data[this.offset(c,idx,target.name,line)]=this.coerce(bt,v,target.name,line);}
   // --- κλήσεις υποπρογραμμάτων ---
@@ -113,9 +116,10 @@ class Interp{
         if(tt&&tt.k==='POINTER'&&tt.to.k==='REC')tn=tt.to.name;else if(s.target.k==='field'){const nb=yield* this.ev(s.target.base);if(nb&&nb.f[s.target.field]){const ft=nb.f[s.target.field].type;if(ft.k==='POINTER'&&ft.to.k==='REC')tn=ft.to.name;}}
         if(!tn)throw new RErr('Η ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ θέλει δείκτη προς τύπο κόμβου.',s.line);
         yield* this.store(s.target,this.newNode(tn),s.line);break;}
-      case 'read':for(const t of s.targets){if(t.k!=='var')throw new RErr('Το ΔΙΑΒΑΣΕ σε πεδίο κόμβου δεν υποστηρίζεται· διάβασε σε μεταβλητή και καταχώρισε.',s.line);const c=this.cell(t.name,s.line);const bt=c.type.k==='ARRAY'?c.type.of:c.type;
-        const raw=yield {ev:'need',name:t.name,type:bt.k,line:s.line};const v=this.parseIn(raw,bt.k,t.name,s.line);yield* this.store(t,v,s.line);}break;
-      case 'print':{let txt='';for(const a of s.args)txt+=fmtVal(yield* this.ev(a));this.out+=txt;yield {ev:'out',text:txt};break;}
+      case 'read':for(const t of s.targets){let c;if(t.k==='var')c=this.cell(t.name,s.line);else{const b=yield* this.ev(t.base);if(!b||!b.f||!b.f[t.field])throw new RErr('Ο δείκτης δεν δείχνει σε κόμβο.',s.line,'Δημιούργησε πρώτα κόμβο με ΥΠΟΛΟΓΙΣΕ ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ.');c=b.f[t.field];}
+        const nmv=t.k==='var'?t.name:t.field,bk=c.type.k==='ARRAY'?(isChars(c.val)&&!t.idx.length?'STRING':c.type.of.k):c.type.k;
+        const raw=yield {ev:'need',name:nmv,type:bk,line:s.line};const v=this.parseIn(raw,bk,nmv,s.line);yield* this.store(t,v,s.line);}break;
+      case 'print':{let txt=s.args.length?'':'\n';for(const a of s.args)txt+=fmtVal(yield* this.ev(a));this.out+=txt;yield {ev:'out',text:txt};break;}
       case 'if':{const c=yield* this.ev(s.cond);if(c)yield* this.block(s.then);else if(s.else)yield* this.block(s.else);break;}
       case 'while':while(yield* this.ev(s.cond)){yield* this.block(s.body);f.line=s.line;if(++this.steps>this.maxSteps)throw new RErr('Πιθανή ατέρμονη επανάληψη (ΕΝΟΣΩ).',s.line);yield {ev:'line',line:s.line,kind:'while'};}break;
       case 'repeat':do{yield* this.block(s.body);f.line=s.line;if(++this.steps>this.maxSteps)throw new RErr('Πιθανή ατέρμονη επανάληψη (ΕΠΑΝΑΛΑΒΕ).',s.line);}while(!(yield* this.ev(s.cond)));break;
