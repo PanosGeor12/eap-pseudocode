@@ -102,7 +102,8 @@ body.cmode #chost{display:flex}body.cmode.monaco #mon,body.cmode .ed{display:non
 .edbar .tools button{display:flex;align-items:center;gap:6px;height:30px;padding:0 9px;color:var(--mut);font-size:13px}
 .edbar .tools button:hover{background:var(--bg3);color:var(--ink)}
 .edbar select{height:30px;border:1px solid var(--ln);border-radius:7px;background:var(--bg);padding:0 6px;font-size:13px;color:var(--mut);max-width:170px}
-@media(max-width:600px){.edbar .tools .t{display:none}}
+.edbar .tools #bToC{order:9;background:var(--emd);color:var(--bg);font-weight:600;white-space:nowrap}.edbar .tools #bToC:hover{background:var(--em);color:#fff}
+@media(max-width:600px){.edbar .tools .t{display:none}}@media(max-width:760px){.edbar #snip,.edbar #bFmt{display:none}.ftab .nm{max-width:64px}.edbar .ftab{padding:0 9px;gap:6px}}
 #edhost{flex:1;position:relative;min-height:80px;background:var(--bg)}
 #mon{position:absolute;inset:0;display:none}
 body.monaco #mon{display:block}body.monaco .ed{display:none}
@@ -125,7 +126,8 @@ body.monaco .loading{display:none}
 /* ---- bottom panel ---- */
 .rszh{height:5px;margin-top:-3px;cursor:row-resize;flex:none;z-index:5}
 .panel{height:var(--ph);flex:none;display:flex;flex-direction:column;border-top:1px solid var(--ln);background:var(--bg);min-height:0}
-body.nopanel .panel,body.nopanel .rszh{display:none}
+body.nopanel .panel{height:36px}body.nopanel .rszh,body.nopanel .pane.on,body.nopanel #bPMax{display:none}
+body.nopanel .tab.on{color:var(--mut);border-bottom-color:transparent}#bPClose svg{transition:transform .15s}body.nopanel #bPClose svg{transform:rotate(180deg)}
 body.maxpanel .panel{height:auto;flex:1}body.maxpanel #edhost,body.maxpanel .edbar,body.maxpanel .rszh{display:none}
 .ptabs{display:flex;align-items:stretch;height:36px;padding:0 6px;flex:none;overflow-x:auto}
 .tab{display:flex;align-items:center;gap:6px;padding:0 10px;border:0;background:none;color:var(--mut);font-size:12.5px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
@@ -134,7 +136,7 @@ body.maxpanel .panel{height:auto;flex:1}body.maxpanel #edhost,body.maxpanel .edb
 .tab .bd{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;font-size:11px;line-height:17px;color:#fff;background:var(--mut);text-align:center}
 .tab .bd.e{background:var(--er)}.tab .bd.w{background:var(--wa)}
 .ptabs .grow{flex:1}
-.ptabs .pb{display:grid;place-items:center;width:30px;align-self:center;height:28px;color:var(--mut)}.ptabs .pb:hover{background:var(--bg3);color:var(--ink)}
+.ptabs .pb{flex:none;display:grid;place-items:center;width:30px;align-self:center;height:28px;color:var(--mut)}.ptabs .pb:hover{background:var(--bg3);color:var(--ink)}
 .pane{display:none;flex:1;min-height:0;overflow:auto;padding:4px 14px 12px}.pane.on{display:block}
 
 /* console */
@@ -274,6 +276,7 @@ body.dbg .sb{background:var(--pk);color:#3a0f1d}
       </div>
       <div class="tools">
         <select id="snip" title="Εισαγωγή έτοιμης δομής στη θέση του κέρσορα"><option value="">Εισαγωγή δομής…</option></select>
+        <button id="bToC" title="Μετατροπή σε C (Ctrl+Alt+C)">Μετατροπή σε C<svg class="i" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
         <button id="bFmt" title="Στοίχιση εγγράφου (Shift+Alt+F)"><svg class="i" viewBox="0 0 16 16"><path d="M2 3.5h12M5 6.5h9M5 9.5h9M2 12.5h12"/></svg><span class="t">Στοίχιση</span></button>
       </div>
     </div>
@@ -291,8 +294,8 @@ body.dbg .sb{background:var(--pk);color:#3a0f1d}
         <button class="tab" data-p="pTr">Ίχνος</button>
         <button class="tab" data-p="pC">Κώδικας C</button>
         <span class="grow"></span>
-        <button class="pb" id="bPMax" title="Μεγιστοποίηση πάνελ"><svg class="i" viewBox="0 0 16 16"><path d="m4 10 4-4 4 4"/></svg></button>
-        <button class="pb" id="bPClose" title="Κλείσιμο πάνελ (Ctrl+J)"><svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+        <button class="pb" id="bPMax" title="Μεγιστοποίηση πάνελ"><svg class="i" viewBox="0 0 16 16"><path d="M9.5 3H13v3.5M6.5 13H3V9.5M13 3 9 7M3 13l4-4"/></svg></button>
+        <button class="pb" id="bPClose" aria-expanded="true" aria-controls="panel" title="Σύμπτυξη πάνελ (Ctrl+J)"><svg class="i" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>
       </div>
       <div class="pane on" id="pCon">
         <input id="preIn" type="hidden">

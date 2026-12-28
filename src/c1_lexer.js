@@ -81,7 +81,7 @@ function lex(src, diags){
         push({t:'kw',v:lw,line:l,col:cl});continue;}
       if(lw==='EOL'||lw==='NULL'){push({t:'kw',v:lw==='EOL'?'EOLN':'NIL',line:l,col:cl});continue;}
       if(/[Α-Ω]/.test(nw)&&!/[Α-Ω]/.test(lw)&&!seenLook.has(lw)&&seenLook.add(lw))
-        diags.push({line:l,col:cl,sev:'warning',msg:`Το όνομα «${w}» έχει ελληνικά γράμματα που μοιάζουν με λατινικά (π.χ. Ι, Κ, Χ). Διαβάστηκε ως «${lw}» (το ίδιο ισχύει για κάθε εμφάνισή του).`,hint:'Γράφε τα ονόματα μεταβλητών με λατινικούς χαρακτήρες· στη C δεν θα μεταγλωττιστούν αλλιώς.',code:'lookalike'});
+        diags.push({line:l,col:cl,sev:'warning',msg:`Το όνομα «${w}» έχει ελληνικά γράμματα που μοιάζουν με λατινικά (π.χ. Ι, Κ, Χ). Διαβάστηκε ως «${lw}» (ισχύει για κάθε εμφάνισή του).`,hint:'Στο πρόγραμμα το ίδιο όνομα γράφεται και με τους δύο τρόπους. Στη C θα ήταν δύο διαφορετικά ονόματα.',code:'lookalike',name:lw});
       push({t:'id',v:lw,raw:w,line:l,col:cl});continue;}
     const two=src.substr(i,2);
     if([':=','<=','>=','<>','..'].includes(two)){adv(2);push({t:'op',v:two,line:l,col:cl});continue;}
@@ -89,5 +89,8 @@ function lex(src, diags){
     diags.push({line:l,col:cl,sev:'error',msg:`Άγνωστος χαρακτήρας «${c}».`,hint:'Αφαίρεσέ τον ή βάλ’ τον μέσα σε σχόλιο.'});adv();
   }
   toks.push({t:'eof',v:'<τέλος>',line,col});
+  // όμοια γράμματα: προειδοποίηση μόνο όταν το ίδιο όνομα γράφεται και με τους δύο τρόπους
+  const forms=new Map();for(const t of toks)if(t.t==='id')forms.set(t.v,(forms.get(t.v)||new Set()).add(norm(t.raw)));
+  for(let k=diags.length-1;k>=0;k--)if(diags[k].code==='lookalike'&&(forms.get(diags[k].name)||[]).size<2)diags.splice(k,1);
   return joinHyphens(toks);
 }

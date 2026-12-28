@@ -102,7 +102,8 @@ body.cmode #chost{display:flex}body.cmode.monaco #mon,body.cmode .ed{display:non
 .edbar .tools button{display:flex;align-items:center;gap:6px;height:30px;padding:0 9px;color:var(--mut);font-size:13px}
 .edbar .tools button:hover{background:var(--bg3);color:var(--ink)}
 .edbar select{height:30px;border:1px solid var(--ln);border-radius:7px;background:var(--bg);padding:0 6px;font-size:13px;color:var(--mut);max-width:170px}
-@media(max-width:600px){.edbar .tools .t{display:none}}
+.edbar .tools #bToC{order:9;background:var(--emd);color:var(--bg);font-weight:600;white-space:nowrap}.edbar .tools #bToC:hover{background:var(--em);color:#fff}
+@media(max-width:600px){.edbar .tools .t{display:none}}@media(max-width:760px){.edbar #snip,.edbar #bFmt{display:none}.ftab .nm{max-width:64px}.edbar .ftab{padding:0 9px;gap:6px}}
 #edhost{flex:1;position:relative;min-height:80px;background:var(--bg)}
 #mon{position:absolute;inset:0;display:none}
 body.monaco #mon{display:block}body.monaco .ed{display:none}
@@ -125,7 +126,8 @@ body.monaco .loading{display:none}
 /* ---- bottom panel ---- */
 .rszh{height:5px;margin-top:-3px;cursor:row-resize;flex:none;z-index:5}
 .panel{height:var(--ph);flex:none;display:flex;flex-direction:column;border-top:1px solid var(--ln);background:var(--bg);min-height:0}
-body.nopanel .panel,body.nopanel .rszh{display:none}
+body.nopanel .panel{height:36px}body.nopanel .rszh,body.nopanel .pane.on,body.nopanel #bPMax{display:none}
+body.nopanel .tab.on{color:var(--mut);border-bottom-color:transparent}#bPClose svg{transition:transform .15s}body.nopanel #bPClose svg{transform:rotate(180deg)}
 body.maxpanel .panel{height:auto;flex:1}body.maxpanel #edhost,body.maxpanel .edbar,body.maxpanel .rszh{display:none}
 .ptabs{display:flex;align-items:stretch;height:36px;padding:0 6px;flex:none;overflow-x:auto}
 .tab{display:flex;align-items:center;gap:6px;padding:0 10px;border:0;background:none;color:var(--mut);font-size:12.5px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
@@ -134,7 +136,7 @@ body.maxpanel .panel{height:auto;flex:1}body.maxpanel #edhost,body.maxpanel .edb
 .tab .bd{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;font-size:11px;line-height:17px;color:#fff;background:var(--mut);text-align:center}
 .tab .bd.e{background:var(--er)}.tab .bd.w{background:var(--wa)}
 .ptabs .grow{flex:1}
-.ptabs .pb{display:grid;place-items:center;width:30px;align-self:center;height:28px;color:var(--mut)}.ptabs .pb:hover{background:var(--bg3);color:var(--ink)}
+.ptabs .pb{flex:none;display:grid;place-items:center;width:30px;align-self:center;height:28px;color:var(--mut)}.ptabs .pb:hover{background:var(--bg3);color:var(--ink)}
 .pane{display:none;flex:1;min-height:0;overflow:auto;padding:4px 14px 12px}.pane.on{display:block}
 
 /* console */
@@ -274,6 +276,7 @@ body.dbg .sb{background:var(--pk);color:#3a0f1d}
       </div>
       <div class="tools">
         <select id="snip" title="Εισαγωγή έτοιμης δομής στη θέση του κέρσορα"><option value="">Εισαγωγή δομής…</option></select>
+        <button id="bToC" title="Μετατροπή σε C (Ctrl+Alt+C)">Μετατροπή σε C<svg class="i" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
         <button id="bFmt" title="Στοίχιση εγγράφου (Shift+Alt+F)"><svg class="i" viewBox="0 0 16 16"><path d="M2 3.5h12M5 6.5h9M5 9.5h9M2 12.5h12"/></svg><span class="t">Στοίχιση</span></button>
       </div>
     </div>
@@ -291,8 +294,8 @@ body.dbg .sb{background:var(--pk);color:#3a0f1d}
         <button class="tab" data-p="pTr">Ίχνος</button>
         <button class="tab" data-p="pC">Κώδικας C</button>
         <span class="grow"></span>
-        <button class="pb" id="bPMax" title="Μεγιστοποίηση πάνελ"><svg class="i" viewBox="0 0 16 16"><path d="m4 10 4-4 4 4"/></svg></button>
-        <button class="pb" id="bPClose" title="Κλείσιμο πάνελ (Ctrl+J)"><svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+        <button class="pb" id="bPMax" title="Μεγιστοποίηση πάνελ"><svg class="i" viewBox="0 0 16 16"><path d="M9.5 3H13v3.5M6.5 13H3V9.5M13 3 9 7M3 13l4-4"/></svg></button>
+        <button class="pb" id="bPClose" aria-expanded="true" aria-controls="panel" title="Σύμπτυξη πάνελ (Ctrl+J)"><svg class="i" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>
       </div>
       <div class="pane on" id="pCon">
         <input id="preIn" type="hidden">
@@ -314,7 +317,7 @@ body.dbg .sb{background:var(--pk);color:#3a0f1d}
   <span class="hide" id="sbLang">Ψευδοκώδικας ΕΑΠ</span>
 </footer>
 <div class="qp" id="qp"><div class="box"><input id="qpIn" autocomplete="off" spellcheck="false" aria-label="Γρήγορη αναζήτηση"><ul id="qpList"></ul></div></div>
-<script src="../assets/core.js?v=8f176ff1"></script>
+<script src="../assets/core.js?v=a00119c3"></script>
 <script>
 // ===== Διεπαφή & debugger =====
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -620,14 +623,16 @@ const openView=(v,toggle)=>{
   if(v==='dict')renderDict();if(v==='keys')renderKeys();if(v==='files')renderFiles();};
 $$('.act button[data-v]').forEach(b=>b.onclick=()=>openView(b.dataset.v,true));
 $('#bSideClose').onclick=()=>setSide(false);
-const setPanel=on=>{body.classList.toggle('nopanel',!on);if(!on)body.classList.remove('maxpanel');pref.nopanel=!on;savePref();};
+const panelBtn=()=>{const on=!body.classList.contains('nopanel'),b=$('#bPClose');b.title=(on?'Σύμπτυξη':'Άνοιγμα')+' πάνελ (Ctrl+J)';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',on);};panelBtn();
+const setPanel=on=>{body.classList.toggle('nopanel',!on);panelBtn();if(!on)body.classList.remove('maxpanel');pref.nopanel=!on;savePref();};
 let curPane='pCon';
 const openPanel=id=>{setPanel(true);curPane=id;$$('.tab[data-p]').forEach(t=>t.classList.toggle('on',t.dataset.p===id));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===id));};
 const togglePane=id=>{if(!body.classList.contains('nopanel')&&curPane===id)setPanel(false);else openPanel(id);};
 showTab=function(id){if(id==='pDic'){openView('dict');return;}if(id==='pVar'){openView('debug');return;}openPanel(id);};
 $$('.tab[data-p]').forEach(t=>t.onclick=()=>openPanel(t.dataset.p));
-$('#bPClose').onclick=()=>setPanel(false);
-$('#bPMax').onclick=()=>body.classList.toggle('maxpanel');
+$('#bPClose').onclick=()=>setPanel(body.classList.contains('nopanel'));
+$('#tabs').addEventListener('dblclick',e=>{if(!e.target.closest('button'))setPanel(body.classList.contains('nopanel'));});
+$('#bPMax').onclick=()=>{setPanel(true);body.classList.toggle('maxpanel');};
 
 // ---------- αλλαγή μεγέθους με σύρσιμο ----------
 const drag=(el,cb)=>el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('drag');
@@ -678,11 +683,14 @@ function renderFiles(){
   $('#savedList').innerHTML=sv.length?sv.map((k,i)=>`<li data-s="${i}" class="${k===(lang==='c'?cLabel:fileLabel)?'on':''}">${FILE_ICON}<span class="n">${esc(k)}</span><button class="x${sureDel===k?' sure':''}" data-del="${i}" title="Διαγραφή">${sureDel===k?'Διαγραφή;':'<svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>'}</button></li>`).join(''):'<li class="empty">Τίποτα ακόμα. Πάτα Ctrl+S για να κρατήσεις το πρόγραμμα.</li>';
   const ex=Object.keys(EXAMPLES);
   $('#exList').innerHTML=ex.map((k,i)=>`<li data-e="${i}" class="${lang==='p'&&k===fileLabel?'on':''}">${FILE_ICON}<span class="n">${esc(k)}</span></li>`).join('');}
+// Αν το αρχείο που διαγράφηκε είναι ανοιχτό, το κείμενο μένει στον editor αλλά δεν μετρά ως «μη αποθηκευμένες αλλαγές»:
+// αλλιώς θα ξανασωζόταν μόνο του στο επόμενο άνοιγμα αρχείου ή μετά από ανανέωση της σελίδας.
+let forget=(k,e)=>{if(e.lang==='c')return;if(fileLabel===k||e.code===src.value){fileLabel='';cleanCode=src.value;LS.set('psk_discard',src.value);}};
 $('#savedList').addEventListener('click',e=>{const sv=Object.keys(savedMap());const d=e.target.closest('[data-del]');
-  if(d){e.stopPropagation();const k=sv[+d.dataset.del];if(sureDel===k){const m=savedMap();delete m[k];LS.set('psk_saved',JSON.stringify(m));sureDel=null;if(fileLabel===k){fileLabel='';cleanCode=null;}refreshSaved();updTab();}else{sureDel=k;renderFiles();}return;}
+  if(d){e.stopPropagation();const k=sv[+d.dataset.del];if(sureDel===k){const m=savedMap(),gone=m[k];delete m[k];LS.set('psk_saved',JSON.stringify(m));sureDel=null;forget(k,gone);refreshSaved();updTab();$('#status').textContent='Διαγράφηκε το «'+k+'»';}else{sureDel=k;renderFiles();}return;}
   const li=e.target.closest('[data-s]');if(!li)return;sureDel=null;const k=sv[+li.dataset.s],m=savedMap();if(m[k])loadEntry(m[k],k);});
 $('#exList').addEventListener('click',e=>{const li=e.target.closest('[data-e]');if(!li)return;const k=Object.keys(EXAMPLES)[+li.dataset.e];loadProgram(EXAMPLES[k].code,EXAMPLES[k].input,k);});
-{const c=src.value;const ek=Object.keys(EXAMPLES).find(k=>EXAMPLES[k].code===c),sk=Object.keys(savedMap()).find(k=>savedMap()[k].code===c);if(ek||sk){fileLabel=sk||ek;cleanCode=c;}}
+{const c=src.value;const ek=Object.keys(EXAMPLES).find(k=>EXAMPLES[k].code===c),sk=Object.keys(savedMap()).find(k=>savedMap()[k].code===c);if(ek||sk){fileLabel=sk||ek;cleanCode=c;}else if(LS.get('psk_discard')===c)cleanCode=c;}
 
 // ---------- σημεία διακοπής ----------
 const cursorLine=()=>editor?editor.getPosition().lineNumber:src.value.slice(0,src.selectionStart).split('\n').length;
@@ -1060,6 +1068,7 @@ const saveC=()=>{const m=savedMap(),code=cText(),same=Object.keys(m).find(k=>m[k
     m[name]={code,input:'',lang:'c'};if(!LS.set('psk_saved',JSON.stringify(m))){$('#status').textContent='Η αποθήκευση δεν είναι διαθέσιμη εδώ. Χρησιμοποίησε «Λήψη .c».';return null;}}
   if(!cLinked){cLabel=name;cClean=code;}
   refreshSaved();cInfo();autoC();$('#status').textContent='Αποθηκεύτηκε ως «'+name+'» στον περιηγητή σου';return name;};
+const _forget=forget;forget=(k,e)=>{_forget(k,e);if(e.lang==='c'&&!cLinked&&(cLabel===k||e.code===cText())){cClean=cText();autoC();cInfo();}};
 const keepC=()=>cDirty()&&cText().trim()?saveC():null;
 function loadC(code,label){const n=keepC();cStop();cLinked=false;cLabel=label;cClean=code;cPut(code);cDiags=[];cMark();con.textContent='';setLang('c');renderFiles();
   if(cEd){cEd.setScrollTop(0);cEd.setPosition({lineNumber:1,column:1});}if(innerWidth<760)setSide(false);
@@ -1080,6 +1089,11 @@ const GRL={'Α':'A','Β':'B','Γ':'G','Δ':'D','Ε':'E','Ζ':'Z','Η':'H','Θ':'
 const downloadC=()=>{if(cLinked&&!pseudoOk()){openPanel('pPr');return;}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([encodeC(cText())],{type:'text/x-csrc'}));
   a.download=(norm(cName()).replace(/[Α-Ω]/g,c=>GRL[c]||c).replace(/[^\w-]+/g,'_')||'main').toLowerCase()+'.c';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
+// Μετατροπή: δείχνει τον κώδικα C του τρέχοντος ψευδοκώδικα (ό,τι είχε γράψει ο χρήστης στη C αποθηκεύεται πρώτα)
+const toCNow=()=>{if(running)resetRun();compile();
+  if(!pseudoOk()){renderProblems();renderGutter();setBtns();openPanel('pPr');$('#status').textContent='Διόρθωσε πρώτα τα λάθη για να γίνει η μετατροπή σε C';return;}
+  const n=cLinked?null:keepC();relink();setLang('c');$('#status').textContent='Έγινε μετατροπή σε C. Πάτα F5 για μεταγλώττιση και εκτέλεση.'+(n?' Ο προηγούμενος κώδικας C κρατήθηκε ως «'+n+'».':'');};
+$('#bToC').onclick=toCNow;
 $('#bCDown').onclick=downloadC;$('#bCOpen').onclick=()=>setLang('c');$('#bCRun').onclick=()=>{setLang('c',true);cRun();};
 $('#bCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('#ccode').textContent);$('#bCopy').textContent='Αντιγράφηκε ✔';setTimeout(()=>$('#bCopy').textContent='Αντιγραφή',1200);};
 
@@ -1159,6 +1173,7 @@ const _act=act;act=function(mode){if(lang==='c'){if(mode==='run')cRun();else $('
 const _stop=$('#bStop').onclick;$('#bStop').onclick=()=>{if(cPhase)cStop(true);else _stop();};
 CMDS.push({id:'crun',g:0,label:'Εκτέλεση: Μεταγλώττιση και εκτέλεση C',k:'Ctrl+F5',run:()=>{setLang('c',true);cRun();}},
  {id:'cswitch',g:3,label:'Προβολή: Εναλλαγή ψευδοκώδικα / C',k:'Ctrl+Alt+C',run:()=>setLang(lang==='c'?'p':'c')},
+ {id:'toc',g:0,label:'Μετατροπή του ψευδοκώδικα σε C',run:toCNow},
  {id:'cnew',g:1,label:'Αρχείο: Νέο πρόγραμμα C',run:newC},{id:'cdown',g:1,label:'Αρχείο: Λήψη κώδικα C (.c)',run:downloadC});
 for(const c of CMDS)if(c.k)byKey[c.k]=c;
 

@@ -15,5 +15,7 @@
   ],
   "theme_color": "#00a86b",
   "background_color": "#ffffff",
-  "display": "standalone"
+  "display": "standalone",
+  "start_url": "ide/",
+  "scope": "./"
 }

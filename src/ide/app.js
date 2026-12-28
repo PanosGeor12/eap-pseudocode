@@ -34,14 +34,16 @@ const openView=(v,toggle)=>{
   if(v==='dict')renderDict();if(v==='keys')renderKeys();if(v==='files')renderFiles();};
 $$('.act button[data-v]').forEach(b=>b.onclick=()=>openView(b.dataset.v,true));
 $('#bSideClose').onclick=()=>setSide(false);
-const setPanel=on=>{body.classList.toggle('nopanel',!on);if(!on)body.classList.remove('maxpanel');pref.nopanel=!on;savePref();};
+const panelBtn=()=>{const on=!body.classList.contains('nopanel'),b=$('#bPClose');b.title=(on?'Σύμπτυξη':'Άνοιγμα')+' πάνελ (Ctrl+J)';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',on);};panelBtn();
+const setPanel=on=>{body.classList.toggle('nopanel',!on);panelBtn();if(!on)body.classList.remove('maxpanel');pref.nopanel=!on;savePref();};
 let curPane='pCon';
 const openPanel=id=>{setPanel(true);curPane=id;$$('.tab[data-p]').forEach(t=>t.classList.toggle('on',t.dataset.p===id));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===id));};
 const togglePane=id=>{if(!body.classList.contains('nopanel')&&curPane===id)setPanel(false);else openPanel(id);};
 showTab=function(id){if(id==='pDic'){openView('dict');return;}if(id==='pVar'){openView('debug');return;}openPanel(id);};
 $$('.tab[data-p]').forEach(t=>t.onclick=()=>openPanel(t.dataset.p));
-$('#bPClose').onclick=()=>setPanel(false);
-$('#bPMax').onclick=()=>body.classList.toggle('maxpanel');
+$('#bPClose').onclick=()=>setPanel(body.classList.contains('nopanel'));
+$('#tabs').addEventListener('dblclick',e=>{if(!e.target.closest('button'))setPanel(body.classList.contains('nopanel'));});
+$('#bPMax').onclick=()=>{setPanel(true);body.classList.toggle('maxpanel');};
 
 // ---------- αλλαγή μεγέθους με σύρσιμο ----------
 const drag=(el,cb)=>el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('drag');
@@ -92,11 +94,14 @@ function renderFiles(){
   $('#savedList').innerHTML=sv.length?sv.map((k,i)=>`<li data-s="${i}" class="${k===(lang==='c'?cLabel:fileLabel)?'on':''}">${FILE_ICON}<span class="n">${esc(k)}</span><button class="x${sureDel===k?' sure':''}" data-del="${i}" title="Διαγραφή">${sureDel===k?'Διαγραφή;':'<svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>'}</button></li>`).join(''):'<li class="empty">Τίποτα ακόμα. Πάτα Ctrl+S για να κρατήσεις το πρόγραμμα.</li>';
   const ex=Object.keys(EXAMPLES);
   $('#exList').innerHTML=ex.map((k,i)=>`<li data-e="${i}" class="${lang==='p'&&k===fileLabel?'on':''}">${FILE_ICON}<span class="n">${esc(k)}</span></li>`).join('');}
+// Αν το αρχείο που διαγράφηκε είναι ανοιχτό, το κείμενο μένει στον editor αλλά δεν μετρά ως «μη αποθηκευμένες αλλαγές»:
+// αλλιώς θα ξανασωζόταν μόνο του στο επόμενο άνοιγμα αρχείου ή μετά από ανανέωση της σελίδας.
+let forget=(k,e)=>{if(e.lang==='c')return;if(fileLabel===k||e.code===src.value){fileLabel='';cleanCode=src.value;LS.set('psk_discard',src.value);}};
 $('#savedList').addEventListener('click',e=>{const sv=Object.keys(savedMap());const d=e.target.closest('[data-del]');
-  if(d){e.stopPropagation();const k=sv[+d.dataset.del];if(sureDel===k){const m=savedMap();delete m[k];LS.set('psk_saved',JSON.stringify(m));sureDel=null;if(fileLabel===k){fileLabel='';cleanCode=null;}refreshSaved();updTab();}else{sureDel=k;renderFiles();}return;}
+  if(d){e.stopPropagation();const k=sv[+d.dataset.del];if(sureDel===k){const m=savedMap(),gone=m[k];delete m[k];LS.set('psk_saved',JSON.stringify(m));sureDel=null;forget(k,gone);refreshSaved();updTab();$('#status').textContent='Διαγράφηκε το «'+k+'»';}else{sureDel=k;renderFiles();}return;}
   const li=e.target.closest('[data-s]');if(!li)return;sureDel=null;const k=sv[+li.dataset.s],m=savedMap();if(m[k])loadEntry(m[k],k);});
 $('#exList').addEventListener('click',e=>{const li=e.target.closest('[data-e]');if(!li)return;const k=Object.keys(EXAMPLES)[+li.dataset.e];loadProgram(EXAMPLES[k].code,EXAMPLES[k].input,k);});
-{const c=src.value;const ek=Object.keys(EXAMPLES).find(k=>EXAMPLES[k].code===c),sk=Object.keys(savedMap()).find(k=>savedMap()[k].code===c);if(ek||sk){fileLabel=sk||ek;cleanCode=c;}}
+{const c=src.value;const ek=Object.keys(EXAMPLES).find(k=>EXAMPLES[k].code===c),sk=Object.keys(savedMap()).find(k=>savedMap()[k].code===c);if(ek||sk){fileLabel=sk||ek;cleanCode=c;}else if(LS.get('psk_discard')===c)cleanCode=c;}
 
 // ---------- σημεία διακοπής ----------
 const cursorLine=()=>editor?editor.getPosition().lineNumber:src.value.slice(0,src.selectionStart).split('\n').length;

@@ -36,6 +36,7 @@ const saveC=()=>{const m=savedMap(),code=cText(),same=Object.keys(m).find(k=>m[k
     m[name]={code,input:'',lang:'c'};if(!LS.set('psk_saved',JSON.stringify(m))){$('#status').textContent='Η αποθήκευση δεν είναι διαθέσιμη εδώ. Χρησιμοποίησε «Λήψη .c».';return null;}}
   if(!cLinked){cLabel=name;cClean=code;}
   refreshSaved();cInfo();autoC();$('#status').textContent='Αποθηκεύτηκε ως «'+name+'» στον περιηγητή σου';return name;};
+const _forget=forget;forget=(k,e)=>{_forget(k,e);if(e.lang==='c'&&!cLinked&&(cLabel===k||e.code===cText())){cClean=cText();autoC();cInfo();}};
 const keepC=()=>cDirty()&&cText().trim()?saveC():null;
 function loadC(code,label){const n=keepC();cStop();cLinked=false;cLabel=label;cClean=code;cPut(code);cDiags=[];cMark();con.textContent='';setLang('c');renderFiles();
   if(cEd){cEd.setScrollTop(0);cEd.setPosition({lineNumber:1,column:1});}if(innerWidth<760)setSide(false);
@@ -56,6 +57,11 @@ const GRL={'Α':'A','Β':'B','Γ':'G','Δ':'D','Ε':'E','Ζ':'Z','Η':'H','Θ':'
 const downloadC=()=>{if(cLinked&&!pseudoOk()){openPanel('pPr');return;}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([encodeC(cText())],{type:'text/x-csrc'}));
   a.download=(norm(cName()).replace(/[Α-Ω]/g,c=>GRL[c]||c).replace(/[^\w-]+/g,'_')||'main').toLowerCase()+'.c';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
+// Μετατροπή: δείχνει τον κώδικα C του τρέχοντος ψευδοκώδικα (ό,τι είχε γράψει ο χρήστης στη C αποθηκεύεται πρώτα)
+const toCNow=()=>{if(running)resetRun();compile();
+  if(!pseudoOk()){renderProblems();renderGutter();setBtns();openPanel('pPr');$('#status').textContent='Διόρθωσε πρώτα τα λάθη για να γίνει η μετατροπή σε C';return;}
+  const n=cLinked?null:keepC();relink();setLang('c');$('#status').textContent='Έγινε μετατροπή σε C. Πάτα F5 για μεταγλώττιση και εκτέλεση.'+(n?' Ο προηγούμενος κώδικας C κρατήθηκε ως «'+n+'».':'');};
+$('#bToC').onclick=toCNow;
 $('#bCDown').onclick=downloadC;$('#bCOpen').onclick=()=>setLang('c');$('#bCRun').onclick=()=>{setLang('c',true);cRun();};
 $('#bCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('#ccode').textContent);$('#bCopy').textContent='Αντιγράφηκε ✔';setTimeout(()=>$('#bCopy').textContent='Αντιγραφή',1200);};
 
@@ -135,6 +141,7 @@ const _act=act;act=function(mode){if(lang==='c'){if(mode==='run')cRun();else $('
 const _stop=$('#bStop').onclick;$('#bStop').onclick=()=>{if(cPhase)cStop(true);else _stop();};
 CMDS.push({id:'crun',g:0,label:'Εκτέλεση: Μεταγλώττιση και εκτέλεση C',k:'Ctrl+F5',run:()=>{setLang('c',true);cRun();}},
  {id:'cswitch',g:3,label:'Προβολή: Εναλλαγή ψευδοκώδικα / C',k:'Ctrl+Alt+C',run:()=>setLang(lang==='c'?'p':'c')},
+ {id:'toc',g:0,label:'Μετατροπή του ψευδοκώδικα σε C',run:toCNow},
  {id:'cnew',g:1,label:'Αρχείο: Νέο πρόγραμμα C',run:newC},{id:'cdown',g:1,label:'Αρχείο: Λήψη κώδικα C (.c)',run:downloadC});
 for(const c of CMDS)if(c.k)byKey[c.k]=c;
 
