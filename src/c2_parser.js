@@ -19,10 +19,7 @@ function parse(toks,diags){
   const descr=t=>t.t==='eof'?'το τέλος του κειμένου':`«${t.t==='str'?'"'+t.v+'"':t.v}»`;
   const needOp=(v,hint)=>{if(!accOp(v))err(`Αναμενόταν «${v}» αλλά βρέθηκε ${descr(cur())}.`,hint);};
   const needKw=(v,hint)=>{if(!accKw(v))err(`Αναμενόταν «${v}» αλλά βρέθηκε ${descr(cur())}.`,hint||`Κάθε δομή πρέπει να κλείνει με ${v}.`);};
-  const adj=(a,b)=>a.line===b.line&&a.col+(a.raw||a.v).length===b.col;
-  function readName(what){const t=needId(what||'όνομα');let n=t.v;
-    while(isOp('-')&&peek().t==='id'&&adj(toks[p-1],cur())&&adj(cur(),peek())){p++;n+='_'+toks[p++].v;}
-    return {v:n,line:t.line,col:t.col};}
+  function readName(what){const t=needId(what||'όνομα');return {v:t.v,line:t.line,col:t.col};}
   const needId=(what)=>{if(cur().t!=='id'){err(`Αναμενόταν ${what} αλλά βρέθηκε ${descr(cur())}.`);}return toks[p++];};
 
   // ---- εκφράσεις ----
@@ -63,31 +60,34 @@ function parse(toks,diags){
     const t=cur();const s=t.t==='id'?suggest(t.v,TYPES):null;if(s){const tk=t;}
     err(`Άγνωστος τύπος ${descr(t)}.`,s?`Μήπως εννοείς ${s};`:'Επιτρεπτοί τύποι: INTEGER, REAL, CHAR, BOOLEAN, STRING, ARRAY.');}
   function varDecls(){const out=[];
-    while(cur().t==='id'){const line=cur().line;const names=[];
+    while(cur().t==='id'){const line=cur().line,a=p;const names=[];
       try{do{const t=readName('όνομα μεταβλητής');names.push({name:t.v,line:t.line,col:t.col});}while(accOp(','));
         needOp(':','Η δήλωση γράφεται  ΟΝΟΜΑ : ΤΥΠΟΣ ;');const ty=type();
         if(!accOp(';'))warn('Λείπει «;» στο τέλος της δήλωσης.','Κάθε δήλωση τελειώνει με ερωτηματικό.');
-        out.push({names,type:ty,line});}
+        out.push({names,type:ty,line,a,b:p});}
       catch(e){if(!(e instanceof PErr))throw e;while(cur().t!=='eof'&&!isOp(';')&&!(cur().t==='kw'))p++;accOp(';');}}
     return out;}
   function typeStart(t){return t.t==='kw'&&(TYPES.includes(t.v)||t.v==='ARRAY'||t.v==='POINTER'||t.v==='LIST');}
   function typeDecls(){const out=[];
-    while(cur().t==='id'){const save=p;const nm=readName('όνομα τύπου');if(!isOp(':')){p=save;break;}p++;
+    while(cur().t==='id'){const save=p,a=p;const nm=readName('όνομα τύπου');if(!isOp(':')){p=save;break;}p++;
       const fields=[];
-      try{while(true){const f=needId('όνομα πεδίου');needOp(':','Κάθε πεδίο γράφεται  ΠΕΔΙΟ : ΤΥΠΟΣ ;');const ty=type();
-          if(!accOp(';'))warn('Λείπει «;» στο τέλος του πεδίου.','Κάθε πεδίο τελειώνει με ερωτηματικό.');fields.push({name:f.v,type:ty,line:f.line});
+      try{while(true){const fa=p;const f=needId('όνομα πεδίου');needOp(':','Κάθε πεδίο γράφεται  ΠΕΔΙΟ : ΤΥΠΟΣ ;');const ty=type();
+          if(!accOp(';'))warn('Λείπει «;» στο τέλος του πεδίου.','Κάθε πεδίο τελειώνει με ερωτηματικό.');fields.push({name:f.v,type:ty,line:f.line,a:fa,b:p});
           if(cur().t==='id'&&peek().t==='op'&&peek().v===':'&&typeStart(peek(2)))continue;break;}}
       catch(e){if(!(e instanceof PErr))throw e;while(cur().t!=='eof'&&!isOp(';')&&cur().t!=='kw')p++;accOp(';');}
-      out.push({name:nm.v,fields,line:nm.line});}
+      out.push({name:nm.v,fields,line:nm.line,a,b:p});}
     return out;}
   function constDecls(){const out=[];
-    while(cur().t==='id'){const t=toks[p++];if(!(accOp('=')))warn('Στις σταθερές χρησιμοποιείται «=» (όχι :=).',null,cur());
+    while(cur().t==='id'){const a=p;const t=toks[p++];if(!(accOp('=')))warn('Στις σταθερές χρησιμοποιείται «=» (όχι :=).',null,cur());
       if(isOp(':='))p++;
-      const e=expr();out.push({name:t.v,expr:e,line:t.line});if(!(accOp(',')||accOp(';')))break;}
+      const e=expr();const c={name:t.v,expr:e,line:t.line,a,b:p};out.push(c);const more=accOp(',')||accOp(';');c.b=p;if(!more)break;}
     return out;}
 
   // ---- εντολές ----
   const closers=[];
+  // Συνοπτικός Οδηγός: δεν μπαίνει «;» πριν από λέξη που κλείνει δομή
+  const semis=[];
+  const semi=()=>{const t=toks[p++];if(cur().t==='kw'&&BLOCK_END.has(cur().v))semis.push([t,cur().v]);};
   const isCloser=v=>closers.some(e=>e.includes(v));
   function block(ends){const out=[];closers.push(ends);
     try{while(true){
@@ -95,11 +95,11 @@ function parse(toks,diags){
       if(cur().t==='kw'&&BLOCK_END.has(cur().v)){
         if(ends.includes(cur().v)||isCloser(cur().v))break;
         diags.push({line:cur().line,col:cur().col,sev:'error',msg:`Η λέξη «${cur().v}» δεν ταιριάζει με καμία ανοιχτή δομή (περιττό ή άκυρο κλείσιμο).`,hint:'Έλεγξε ότι κάθε ΕΑΝ/ΓΙΑ/ΕΝΟΣΩ/ΕΠΑΝΑΛΑΒΕ κλείνει σωστά και μία φορά.'});p++;continue;}
-      if(accOp(';'))continue;
-      try{out.push(stmt());}
+      if(isOp(';')){semi();continue;}
+      try{const a=p,s=stmt();s.a=a;s.b=isOp(';')?p+1:p;out.push(s);}
       catch(e){if(!(e instanceof PErr))throw e;
         let guard=0;while(cur().t!=='eof'&&!isOp(';')&&!(cur().t==='kw'&&((BLOCK_END.has(cur().v)&&isCloser(cur().v))||KNOWN_STMT.includes(cur().v)))&&guard++<800)p++;continue;}
-      if(accOp(';'))continue;
+      if(isOp(';')){semi();continue;}
       if(cur().t==='eof'||(cur().t==='kw'&&BLOCK_END.has(cur().v)))continue;
       const prev=toks[p-1];
       warn('Λείπει «;» ανάμεσα στις εντολές.','Χώρισε τις εντολές με ερωτηματικό (το ΕΑΠ το ανέχεται πριν από ΤΕΛΟΣ/ΑΛΛΙΩΣ/ΜΕΧΡΙ, αλλά αλλού είναι λάθος).',{line:prev.line,col:prev.col+(prev.v||'').length});
@@ -108,22 +108,23 @@ function parse(toks,diags){
   function stmt(){const t=cur(),line=t.line;
     if(t.t==='kw'){switch(t.v){
       case 'ΕΑΝ':{p++;const c=expr();if(!isKw('ΤΟΤΕ')){err(`Μετά τη συνθήκη του ΕΑΝ αναμενόταν ΤΟΤΕ αλλά βρέθηκε ${descr(cur())}.`,'Σύνταξη: ΕΑΝ (συνθήκη) ΤΟΤΕ ... ΕΑΝ-ΤΕΛΟΣ');}p++;
-        const th=block(['ΑΛΛΙΩΣ','ΕΑΝ-ΤΕΛΟΣ']);let el=null;if(accKw('ΑΛΛΙΩΣ'))el=block(['ΕΑΝ-ΤΕΛΟΣ']);
+        const bodyA=p,th=block(['ΑΛΛΙΩΣ','ΕΑΝ-ΤΕΛΟΣ']);let el=null,elseA=p;if(accKw('ΑΛΛΙΩΣ'))el=block(['ΕΑΝ-ΤΕΛΟΣ']);const endA=p;
         if(!isKw('ΕΑΝ-ΤΕΛΟΣ'))err(`Το ΕΑΝ της γραμμής ${line} δεν κλείνει· βρέθηκε ${descr(cur())}.`,'Κλείσε το με ΕΑΝ-ΤΕΛΟΣ.');p++;
-        return {k:'if',cond:c,then:th,else:el,line};}
-      case 'ΓΙΑ':{p++;const v=needId('μεταβλητή ελέγχου');needOp(':=','Σύνταξη: ΓΙΑ Ι:=1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ');const a=expr();needKw('ΕΩΣ','Σύνταξη: ΓΙΑ Ι:=1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ');const b=expr();let st=null;
-        if(accKw('ΜΕ')){needKw('ΒΗΜΑ');st=expr();}
-        needKw('ΕΠΑΝΑΛΑΒΕ','Μετά το ΕΩΣ <τελική τιμή> ακολουθεί ΕΠΑΝΑΛΑΒΕ.');const body=block(['ΓΙΑ-ΤΕΛΟΣ']);
+        return {k:'if',cond:c,then:th,else:el,line,bodyA,elseA,endA};}
+      case 'ΓΙΑ':{p++;if(isOp('('))err('Η ΓΙΑ γράφεται χωρίς παρένθεση.','Σύνταξη: ΓΙΑ Ι:=1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ');const v=needId('μεταβλητή ελέγχου');needOp(':=','Σύνταξη: ΓΙΑ Ι:=1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ');const a=expr();needKw('ΕΩΣ','Σύνταξη: ΓΙΑ Ι:=1 ΕΩΣ Ν ΕΠΑΝΑΛΑΒΕ');const b=expr();let st=null;
+        if(accKw('ΜΕ')||(cur().t==='id'&&cur().v==='ME'&&peek().v==='ΒΗΜΑ'&&++p)){needKw('ΒΗΜΑ');st=expr();}
+        needKw('ΕΠΑΝΑΛΑΒΕ','Μετά το ΕΩΣ <τελική τιμή> ακολουθεί ΕΠΑΝΑΛΑΒΕ.');const bodyA=p,body=block(['ΓΙΑ-ΤΕΛΟΣ']),endA=p;
         if(!isKw('ΓΙΑ-ΤΕΛΟΣ'))err(`Το ΓΙΑ της γραμμής ${line} δεν κλείνει· βρέθηκε ${descr(cur())}.`,'Κλείσε το με ΓΙΑ-ΤΕΛΟΣ.');p++;
-        return {k:'for',v:v.v,from:a,to:b,step:st,body,line,col:v.col};}
-      case 'ΕΝΟΣΩ':{p++;const c=expr();needKw('ΕΠΑΝΑΛΑΒΕ','Σύνταξη: ΕΝΟΣΩ (συνθήκη) ΕΠΑΝΑΛΑΒΕ ... ΕΝΟΣΩ-ΤΕΛΟΣ');const body=block(['ΕΝΟΣΩ-ΤΕΛΟΣ']);
+        return {k:'for',v:v.v,from:a,to:b,step:st,body,line,col:v.col,bodyA,endA};}
+      case 'ΕΝΟΣΩ':{p++;const c=expr();needKw('ΕΠΑΝΑΛΑΒΕ','Σύνταξη: ΕΝΟΣΩ (συνθήκη) ΕΠΑΝΑΛΑΒΕ ... ΕΝΟΣΩ-ΤΕΛΟΣ');const bodyA=p,body=block(['ΕΝΟΣΩ-ΤΕΛΟΣ']),endA=p;
         if(!isKw('ΕΝΟΣΩ-ΤΕΛΟΣ'))err(`Το ΕΝΟΣΩ της γραμμής ${line} δεν κλείνει· βρέθηκε ${descr(cur())}.`,'Κλείσε το με ΕΝΟΣΩ-ΤΕΛΟΣ.');p++;
-        return {k:'while',cond:c,body,line};}
-      case 'ΕΠΑΝΑΛΑΒΕ':{p++;const body=block(['ΜΕΧΡΙ']);
+        return {k:'while',cond:c,body,line,bodyA,endA};}
+      case 'ΕΠΑΝΑΛΑΒΕ':{p++;const bodyA=p,body=block(['ΜΕΧΡΙ']),endA=p;
         if(!isKw('ΜΕΧΡΙ'))err(`Το ΕΠΑΝΑΛΑΒΕ της γραμμής ${line} δεν κλείνει με ΜΕΧΡΙ· βρέθηκε ${descr(cur())}.`,'Σύνταξη: ΕΠΑΝΑΛΑΒΕ ... ΜΕΧΡΙ (συνθήκη)');p++;
-        const c=expr();return {k:'repeat',body,cond:c,line};}
-      case 'ΔΙΑΒΑΣΕ':{p++;needOp('(');const ts=[];do{const v=prim();if(v.k!=='var')err('Η ΔΙΑΒΑΣΕ δέχεται μόνο μεταβλητές.');ts.push(v);}while(accOp(','));needOp(')');return {k:'read',targets:ts,line};}
+        const c=expr();return {k:'repeat',body,cond:c,line,bodyA,endA};}
+      case 'ΔΙΑΒΑΣΕ':{p++;needOp('(');const ts=[];do{const v=prim();if(!['var','field','deref'].includes(v.k))err('Η ΔΙΑΒΑΣΕ δέχεται μόνο μεταβλητές.');ts.push(v);}while(accOp(','));needOp(')');return {k:'read',targets:ts,line};}
       case 'ΤΥΠΩΣΕ':{p++;needOp('(');const as=[];if(!isOp(')')){do{as.push(expr());}while(accOp(','));}needOp(')');return {k:'print',args:as,line};}
+      case 'ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ':warn('Η ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ καλείται με ΥΠΟΛΟΓΙΣΕ.','Σύνταξη: ΥΠΟΛΟΓΙΣΕ ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ(δείκτης)');p--;
       case 'ΥΠΟΛΟΓΙΣΕ':{p++;if(isKw('ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ')){p++;needOp('(','Σύνταξη: ΥΠΟΛΟΓΙΣΕ ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ(δείκτης)');const tg=prim();if(tg.k!=='var'&&tg.k!=='field')err('Η ΔΗΜΙΟΥΡΓΗΣΕ-ΚΟΜΒΟ θέλει μεταβλητή δείκτη.');needOp(')');return {k:'newnode',target:tg,line};}
         const n=needId('όνομα διαδικασίας');const as=[];if(accOp('(')){if(!isOp(')')){do{const ref=accOp('%');as.push({ref,e:expr()});}while(accOp(','));}needOp(')');}
         return {k:'pcall',name:n.v,args:as,line,col:n.col};}
@@ -141,20 +142,20 @@ function parse(toks,diags){
 
   // ---- υποπρογράμματα ----
   function paramNames(){const out=[];needOp('(');if(!isOp(')')){do{const ref=accOp('%');const t=needId('όνομα παραμέτρου');out.push({name:t.v,ref});}while(accOp(','));}needOp(')');return out;}
-  function sub(){const kind=cur().v==='ΣΥΝΑΡΤΗΣΗ'?'F':'P';const line=cur().line;p++;const n=needId('όνομα υποπρογράμματος');
-    const params=isOp('(')?paramNames():[];let rtype=null;if(kind==='F'){needOp(':','Η συνάρτηση δηλώνεται  ΣΥΝΑΡΤΗΣΗ ΟΝΟΜΑ(...) : ΤΥΠΟΣ');rtype=type();}
+  function sub(){const kind=cur().v==='ΣΥΝΑΡΤΗΣΗ'?'F':'P';const line=cur().line,a=p;p++;const n=needId('όνομα υποπρογράμματος');
+    const params=isOp('(')?paramNames():[];let rtype=null;if(kind==='F'){needOp(':','Η συνάρτηση δηλώνεται  ΣΥΝΑΡΤΗΣΗ ΟΝΟΜΑ(...) : ΤΥΠΟΣ');rtype=type();accOp(';');}
     const inT={},outT={};
     if(accKw('ΔΙΕΠΑΦΗ')){
       if(accKw('ΕΙΣΟΔΟΣ'))for(const d of varDecls())for(const nm of d.names)inT[nm.name]=d.type;
       if(accKw('ΕΞΟΔΟΣ'))for(const d of varDecls())for(const nm of d.names)outT[nm.name]=d.type;}
-    let vars=[];if(accKw('ΔΕΔΟΜΕΝΑ'))vars=varDecls();
-    needKw('ΑΡΧΗ','Το σώμα του υποπρογράμματος ξεκινά με ΑΡΧΗ.');const endKw0=0;const body=block([kind==='F'?'ΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ':'ΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ']);
+    const varsA=p;let vars=[];if(accKw('ΔΕΔΟΜΕΝΑ'))vars=varDecls();const bodyA=p+1;
+    needKw('ΑΡΧΗ','Το σώμα του υποπρογράμματος ξεκινά με ΑΡΧΗ.');const body=block([kind==='F'?'ΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ':'ΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ']);
     const endKw=kind==='F'?'ΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ':'ΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ';
-    if(!isKw(endKw))err(`Το υποπρόγραμμα «${n.v}» δεν κλείνει με ${endKw}· βρέθηκε ${descr(cur())}.`);p++;
-    return {kind,name:n.v,params,rtype,inT,outT,vars,body,line};}
+    if(!isKw(endKw))err(`Το υποπρόγραμμα «${n.v}» δεν κλείνει με ${endKw}· βρέθηκε ${descr(cur())}.`);const endA=p;p++;if(isOp(';'))semis.push([toks[p++],endKw,true]);
+    return {kind,name:n.v,params,rtype,inT,outT,vars,body,line,a,varsA,bodyA,endA,b:p};}
 
   // ---- πρόγραμμα ----
-  const prog={name:'',consts:[],types:[],vars:[],subs:[],body:[]};
+  const prog={name:'',consts:[],types:[],vars:[],subs:[],body:[],toks,comments:toks.comments||[]};
   try{
     if(!accKw('ΑΛΓΟΡΙΘΜΟΣ')){warn('Το πρόγραμμα δεν ξεκινά με ΑΛΓΟΡΙΘΜΟΣ <όνομα>.','Πρόσθεσε στην πρώτη γραμμή: ΑΛΓΟΡΙΘΜΟΣ ΟΝΟΜΑ');}
     else prog.name=needId('όνομα αλγορίθμου').v;
@@ -163,10 +164,12 @@ function parse(toks,diags){
     if(accKw('ΔΕΔΟΜΕΝΑ'))prog.vars=varDecls();
     while(isKw('ΣΥΝΑΡΤΗΣΗ')||isKw('ΔΙΑΔΙΚΑΣΙΑ')){try{prog.subs.push(sub());}catch(e){if(!(e instanceof PErr))throw e;while(cur().t!=='eof'&&!(isKw('ΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ')||isKw('ΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ')))p++;p++;}}
     if(!isKw('ΑΡΧΗ')){err(`Αναμενόταν ΑΡΧΗ για το κυρίως πρόγραμμα αλλά βρέθηκε ${descr(cur())}.`,'Μετά τις δηλώσεις και τα υποπρογράμματα ακολουθεί ΑΡΧΗ.');}
-    prog.mainLine=cur().line;p++;
-    prog.body=block(['ΤΕΛΟΣ']);
+    prog.mainLine=cur().line;p++;prog.bodyA=p;
+    prog.body=block(['ΤΕΛΟΣ']);prog.endA=p;
     if(!isKw('ΤΕΛΟΣ'))err(`Το πρόγραμμα δεν κλείνει με ΤΕΛΟΣ· βρέθηκε ${descr(cur())}.`,'Πρόσθεσε ΤΕΛΟΣ στο τέλος. Αν υπάρχει περιττό ΕΑΝ-ΤΕΛΟΣ/ΓΙΑ-ΤΕΛΟΣ κάπου, έλεγξε τη δομή.');p++;
     if(cur().t!=='eof')warn(`Υπάρχει κείμενο μετά το τελικό ΤΕΛΟΣ (${descr(cur())}).`,'Αγνοήθηκε.');
+    if(semis.length&&!diags.some(d=>d.sev==='error')){const [t,w,aft]=semis[0],ls=[...new Set(semis.map(x=>x[0].line))];
+      warn(`Δεν χρειάζεται «;» ${aft?'μετά':'πριν'} από ${w}`+(ls.length>1?` (γραμμές ${ls.slice(0,8).join(', ')}${ls.length>8?'…':''}).`:'.'),'Ο Συνοπτικός Οδηγός του ΕΑΠ δεν βάζει «;» πριν από λέξη που κλείνει δομή (ΑΛΛΙΩΣ, ΕΑΝ-ΤΕΛΟΣ, ΓΙΑ-ΤΕΛΟΣ, ΜΕΧΡΙ, ΤΕΛΟΣ…) ούτε μετά από ΤΕΛΟΣ-ΣΥΝΑΡΤΗΣΗΣ/ΤΕΛΟΣ-ΔΙΑΔΙΚΑΣΙΑΣ. Το πρόγραμμα εκτελείται κανονικά.',t);}
   }catch(e){if(!(e instanceof PErr))throw e;}
   return prog;
 }

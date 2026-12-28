@@ -4,6 +4,7 @@ const MON='https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/';
 const root=document.documentElement, body=document.body;
 const isMac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'');
 let editor=null, model=null, M=null, bpCol=null, runCol=null, hovCol=null, setting=false;
+let lang='p',cEd=null;const curEd=()=>lang==='c'?cEd:editor; // ενεργή καρτέλα: 'p' ψευδοκώδικας, 'c' κώδικας C
 
 // χωρίς πεδίο προκαταχωρημένης εισόδου: οι τιμές δίνονται όταν τις ζητά το πρόγραμμα
 Object.defineProperty($('#preIn'),'value',{configurable:true,get:()=>'',set:()=>{}});
@@ -33,14 +34,16 @@ const openView=(v,toggle)=>{
   if(v==='dict')renderDict();if(v==='keys')renderKeys();if(v==='files')renderFiles();};
 $$('.act button[data-v]').forEach(b=>b.onclick=()=>openView(b.dataset.v,true));
 $('#bSideClose').onclick=()=>setSide(false);
-const setPanel=on=>{body.classList.toggle('nopanel',!on);if(!on)body.classList.remove('maxpanel');pref.nopanel=!on;savePref();};
+const panelBtn=()=>{const on=!body.classList.contains('nopanel'),b=$('#bPClose');b.title=(on?'Σύμπτυξη':'Άνοιγμα')+' πάνελ (Ctrl+J)';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',on);};panelBtn();
+const setPanel=on=>{body.classList.toggle('nopanel',!on);panelBtn();if(!on)body.classList.remove('maxpanel');pref.nopanel=!on;savePref();};
 let curPane='pCon';
 const openPanel=id=>{setPanel(true);curPane=id;$$('.tab[data-p]').forEach(t=>t.classList.toggle('on',t.dataset.p===id));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===id));};
 const togglePane=id=>{if(!body.classList.contains('nopanel')&&curPane===id)setPanel(false);else openPanel(id);};
 showTab=function(id){if(id==='pDic'){openView('dict');return;}if(id==='pVar'){openView('debug');return;}openPanel(id);};
 $$('.tab[data-p]').forEach(t=>t.onclick=()=>openPanel(t.dataset.p));
-$('#bPClose').onclick=()=>setPanel(false);
-$('#bPMax').onclick=()=>body.classList.toggle('maxpanel');
+$('#bPClose').onclick=()=>setPanel(body.classList.contains('nopanel'));
+$('#tabs').addEventListener('dblclick',e=>{if(!e.target.closest('button'))setPanel(body.classList.contains('nopanel'));});
+$('#bPMax').onclick=()=>{setPanel(true);body.classList.toggle('maxpanel');};
 
 // ---------- αλλαγή μεγέθους με σύρσιμο ----------
 const drag=(el,cb)=>el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('drag');
@@ -68,7 +71,7 @@ const dirty=()=>{const c=src.value;return cleanCode!==null?c!==cleanCode:(c.trim
 const updTab=()=>{$('#fname').textContent=progName()+'.eap';$('#ftab').classList.toggle('mod',dirty());};
 const markClean=()=>{cleanCode=src.value;updTab();};
 let tabT;src.addEventListener('input',()=>{clearTimeout(tabT);tabT=setTimeout(updTab,150);});
-const saveCurrent=()=>{const m=savedMap(),code=src.value;
+let saveCurrent=()=>{const m=savedMap(),code=src.value;
   const same=Object.keys(m).find(k=>m[k].code===code);
   if(same){fileLabel=same;markClean();renderFiles();$('#status').textContent='Ήδη αποθηκευμένο ως «'+same+'»';return same;}
   let name=fileLabel&&m[fileLabel]?fileLabel:progName();if(!(fileLabel&&m[fileLabel])){const b=name;let i=2;while(m[name])name=b+' ('+(i++)+')';}
@@ -79,6 +82,7 @@ $('#bSave').onclick=saveCurrent;
 const _lp=loadProgram;loadProgram=function(code,input,label){
   if(dirty()){const n=saveCurrent();if(n)setTimeout(()=>$('#status').textContent='Οι αλλαγές σου κρατήθηκαν ως «'+n+'» · Φορτώθηκε: '+label,0);}
   _lp(code,input,label);fileLabel=label;markClean();renderFiles();if(innerWidth<760)setSide(false);if(editor){editor.setScrollTop(0);editor.setPosition({lineNumber:1,column:1});editor.focus();}};
+const loadEntry=(e,k)=>e.lang==='c'?loadC(e.code,k):loadProgram(e.code,e.input,k);
 const newFile=()=>{loadProgram(SNIPS['Σκελετός προγράμματος'],'','Νέο πρόγραμμα');fileLabel='';};
 $('#bNew').onclick=newFile;
 const _rs=refreshSaved;refreshSaved=function(){_rs();renderFiles();};
@@ -87,14 +91,17 @@ const fileItems=()=>[...Object.keys(savedMap()).map(k=>({k,kind:'s'})),...Object
 const FILE_ICON='<svg class="i" viewBox="0 0 16 16"><path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5z"/><path d="M9 1.5v4h4"/></svg>';
 function renderFiles(){
   const sv=Object.keys(savedMap());
-  $('#savedList').innerHTML=sv.length?sv.map((k,i)=>`<li data-s="${i}" class="${k===fileLabel?'on':''}">${FILE_ICON}<span class="n">${esc(k)}</span><button class="x${sureDel===k?' sure':''}" data-del="${i}" title="Διαγραφή">${sureDel===k?'Διαγραφή;':'<svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>'}</button></li>`).join(''):'<li class="empty">Τίποτα ακόμα. Πάτα Ctrl+S για να κρατήσεις το πρόγραμμα.</li>';
+  $('#savedList').innerHTML=sv.length?sv.map((k,i)=>`<li data-s="${i}" class="${k===(lang==='c'?cLabel:fileLabel)?'on':''}">${FILE_ICON}<span class="n">${esc(k)}</span><button class="x${sureDel===k?' sure':''}" data-del="${i}" title="Διαγραφή">${sureDel===k?'Διαγραφή;':'<svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>'}</button></li>`).join(''):'<li class="empty">Τίποτα ακόμα. Πάτα Ctrl+S για να κρατήσεις το πρόγραμμα.</li>';
   const ex=Object.keys(EXAMPLES);
-  $('#exList').innerHTML=ex.map((k,i)=>`<li data-e="${i}" class="${k===fileLabel?'on':''}">${FILE_ICON}<span class="n">${esc(k)}</span></li>`).join('');}
+  $('#exList').innerHTML=ex.map((k,i)=>`<li data-e="${i}" class="${lang==='p'&&k===fileLabel?'on':''}">${FILE_ICON}<span class="n">${esc(k)}</span></li>`).join('');}
+// Αν το αρχείο που διαγράφηκε είναι ανοιχτό, το κείμενο μένει στον editor αλλά δεν μετρά ως «μη αποθηκευμένες αλλαγές»:
+// αλλιώς θα ξανασωζόταν μόνο του στο επόμενο άνοιγμα αρχείου ή μετά από ανανέωση της σελίδας.
+let forget=(k,e)=>{if(e.lang==='c')return;if(fileLabel===k||e.code===src.value){fileLabel='';cleanCode=src.value;LS.set('psk_discard',src.value);}};
 $('#savedList').addEventListener('click',e=>{const sv=Object.keys(savedMap());const d=e.target.closest('[data-del]');
-  if(d){e.stopPropagation();const k=sv[+d.dataset.del];if(sureDel===k){const m=savedMap();delete m[k];LS.set('psk_saved',JSON.stringify(m));sureDel=null;if(fileLabel===k){fileLabel='';cleanCode=null;}refreshSaved();updTab();}else{sureDel=k;renderFiles();}return;}
-  const li=e.target.closest('[data-s]');if(!li)return;sureDel=null;const k=sv[+li.dataset.s],m=savedMap();if(m[k])loadProgram(m[k].code,m[k].input,k);});
+  if(d){e.stopPropagation();const k=sv[+d.dataset.del];if(sureDel===k){const m=savedMap(),gone=m[k];delete m[k];LS.set('psk_saved',JSON.stringify(m));sureDel=null;forget(k,gone);refreshSaved();updTab();$('#status').textContent='Διαγράφηκε το «'+k+'»';}else{sureDel=k;renderFiles();}return;}
+  const li=e.target.closest('[data-s]');if(!li)return;sureDel=null;const k=sv[+li.dataset.s],m=savedMap();if(m[k])loadEntry(m[k],k);});
 $('#exList').addEventListener('click',e=>{const li=e.target.closest('[data-e]');if(!li)return;const k=Object.keys(EXAMPLES)[+li.dataset.e];loadProgram(EXAMPLES[k].code,EXAMPLES[k].input,k);});
-{const c=src.value;const ek=Object.keys(EXAMPLES).find(k=>EXAMPLES[k].code===c),sk=Object.keys(savedMap()).find(k=>savedMap()[k].code===c);if(ek||sk){fileLabel=sk||ek;cleanCode=c;}}
+{const c=src.value;const ek=Object.keys(EXAMPLES).find(k=>EXAMPLES[k].code===c),sk=Object.keys(savedMap()).find(k=>savedMap()[k].code===c);if(ek||sk){fileLabel=sk||ek;cleanCode=c;}else if(LS.get('psk_discard')===c)cleanCode=c;}
 
 // ---------- σημεία διακοπής ----------
 const cursorLine=()=>editor?editor.getPosition().lineNumber:src.value.slice(0,src.selectionStart).split('\n').length;
@@ -106,10 +113,10 @@ $('#bpList').addEventListener('click',e=>{const r=e.target.closest('[data-rm]');
 const _rg=renderGutter;renderGutter=function(){if(editor)decorate();else _rg();renderBpList();};
 
 // ---------- εντολές & πλήκτρα (VS Code) ----------
-const zoom=d=>{if(!editor)return;const fs=d?Math.max(10,Math.min(28,(pref.fs||14)+d)):14;pref.fs=fs;savePref();editor.updateOptions({fontSize:fs,lineHeight:Math.round(fs*1.57)});};
-const fmt=()=>{if(running)return;if(editor){editor.getAction('editor.action.formatDocument').run();}else{const o=src.value,n=formatCode(o);if(n!==o)setSrc(n);}$('#status').textContent='Έγινε στοίχιση του κώδικα';};
+const zoom=d=>{if(!editor)return;const fs=d?Math.max(10,Math.min(28,(pref.fs||14)+d)):14;pref.fs=fs;savePref();for(const e of [editor,cEd])if(e)e.updateOptions({fontSize:fs,lineHeight:Math.round(fs*1.57)});};
+const fmt=()=>{if(running||lang==='c')return;if(editor){editor.getAction('editor.action.formatDocument').run();}else{const o=src.value,n=formatCode(o);if(n!==o)setSrc(n);}$('#status').textContent='Έγινε στοίχιση του κώδικα';};
 $('#bFmt').onclick=fmt;
-const palette=()=>{if(editor){editor.focus();editor.trigger('kb','editor.action.quickCommand',null);}else qpOpen('>');};
+const palette=()=>{const e=curEd();if(e){e.focus();e.trigger('kb','editor.action.quickCommand',null);}else qpOpen('>');};
 const restart=()=>{if(running)$('#bStop').click();act('run');};
 const CMDS=[
  {id:'run',g:0,label:'Εκτέλεση: Εκκίνηση ή συνέχεια',k:'F5',run:()=>act('run')},
@@ -123,7 +130,7 @@ const CMDS=[
  {id:'bpclear',g:0,label:'Αποσφαλμάτωση: Σβήσιμο όλων των σημείων διακοπής',run:()=>$('#bClear').click()},
  {id:'quick',g:1,label:'Μετάβαση σε αρχείο ή παράδειγμα',k:'Ctrl+P',run:()=>qpOpen('')},
  {id:'palette',g:1,label:'Παλέτα εντολών',k:'Ctrl+Shift+P',run:palette},
- {id:'save',g:1,label:'Αρχείο: Αποθήκευση στον περιηγητή',k:'Ctrl+S',run:saveCurrent},
+ {id:'save',g:1,label:'Αρχείο: Αποθήκευση στον περιηγητή',k:'Ctrl+S',run:()=>saveCurrent()},
  {id:'open',g:1,label:'Αρχείο: Άνοιγμα από τον υπολογιστή',k:'Ctrl+O',run:()=>$('#fOpen').click()},
  {id:'new',g:1,label:'Αρχείο: Νέο πρόγραμμα',run:newFile},
  {id:'copy',g:1,label:'Αρχείο: Αντιγραφή κώδικα στο πρόχειρο',run:()=>$('#bCopySrc').click()},
@@ -141,7 +148,7 @@ const CMDS=[
  {id:'zin',g:3,label:'Προβολή: Μεγαλύτερα γράμματα',k:'Ctrl+=',run:()=>zoom(1)},
  {id:'zout',g:3,label:'Προβολή: Μικρότερα γράμματα',k:'Ctrl+-',run:()=>zoom(-1)},
  {id:'zreset',g:3,label:'Προβολή: Κανονικό μέγεθος γραμμάτων',k:'Ctrl+0',run:()=>zoom(0)},
- {id:'wrap',g:3,label:'Προβολή: Αναδίπλωση μεγάλων γραμμών',k:'Alt+Z',run:()=>{if(!editor)return;pref.wrap=!pref.wrap;savePref();editor.updateOptions({wordWrap:pref.wrap?'on':'off'});}},
+ {id:'wrap',g:3,label:'Προβολή: Αναδίπλωση μεγάλων γραμμών',k:'Alt+Z',run:()=>{if(!editor)return;pref.wrap=!pref.wrap;savePref();for(const e of [editor,cEd])if(e)e.updateOptions({wordWrap:pref.wrap?'on':'off'});}},
  {id:'minimap',g:3,label:'Προβολή: Μικρός χάρτης κώδικα',run:()=>{if(!editor)return;pref.mm=!(pref.mm??innerWidth>1000);savePref();editor.updateOptions({minimap:{enabled:pref.mm}});}},
  {id:'keys',g:3,label:'Βοήθεια: Συντομεύσεις πληκτρολογίου',k:'Ctrl+K Ctrl+S',run:()=>openView('keys')},
 ];
@@ -153,7 +160,7 @@ const comboOf=e=>{const k=e.key;if(['Control','Shift','Alt','Meta','AltGraph'].i
 let chord=null;
 window.addEventListener('keydown',e=>{
   if($('#qp').classList.contains('on'))return;
-  const inMon=!!(editor&&editor.hasTextFocus());const combo=comboOf(e);if(!combo)return;
+  const inMon=!!((editor&&editor.hasTextFocus())||(cEd&&cEd.hasTextFocus()));const combo=comboOf(e);if(!combo)return;
   if(chord){const c=byKey[chord+' '+combo];chord=null;if(c&&!inMon){e.preventDefault();e.stopPropagation();c.run();}return;}
   if(inMon)return; // ο Monaco χειρίζεται μόνος του τα πλήκτρα όταν γράφεις
   if(combo==='Ctrl+K'){chord='Ctrl+K';e.preventDefault();return;}
@@ -184,10 +191,10 @@ const qp=$('#qp'),qpIn=$('#qpIn'),qpList=$('#qpList');let qpSel=0,qpCur=[];
 const fold=s=>norm(String(s)).toLowerCase();
 function qpItems(){const v=qpIn.value;
   if(v.startsWith('>')){const q=fold(v.slice(1)).split(/\s+/).filter(Boolean);return CMDS.filter(c=>q.every(w=>fold(c.label).includes(w))).map(c=>({label:c.label,d:c.k?kbdLabel(c.k):'',run:c.run}));}
-  if(v.startsWith(':')){const n=parseInt(v.slice(1),10);return n?[{label:'Μετάβαση στη γραμμή '+n,d:'',run:()=>goLine(n)}]:[{label:'Γράψε αριθμό γραμμής',d:'',run:()=>{}}];}
+  if(v.startsWith(':')){const n=parseInt(v.slice(1),10);return n?[{label:'Μετάβαση στη γραμμή '+n,d:'',run:()=>{if(lang==='c')cGo({line:n});else goLine(n);}}]:[{label:'Γράψε αριθμό γραμμής',d:'',run:()=>{}}];}
   const q=fold(v).split(/\s+/).filter(Boolean);
   const all=[{label:'Νέο πρόγραμμα',d:'κενό',run:newFile},
-    ...Object.keys(savedMap()).map(k=>({label:k,d:'αποθηκευμένο',run:()=>{const m=savedMap();loadProgram(m[k].code,m[k].input,k);}})),
+    ...Object.keys(savedMap()).map(k=>({label:k,d:'αποθηκευμένο',run:()=>{const m=savedMap();loadEntry(m[k],k);}})),
     ...Object.keys(EXAMPLES).map(k=>({label:k,d:'παράδειγμα',run:()=>loadProgram(EXAMPLES[k].code,EXAMPLES[k].input,k)})),
     {label:'Εντολές…',d:'>',run:()=>{qpIn.value='>';qpRender();return 'keep';}},{label:'Μετάβαση σε γραμμή…',d:':',run:()=>{qpIn.value=':';qpRender();return 'keep';}}];
   return all.filter(x=>q.every(w=>fold(x.label).includes(w)));}
@@ -195,8 +202,8 @@ function qpRender(){qpCur=qpItems();qpSel=Math.min(qpSel,Math.max(0,qpCur.length
   li.innerHTML=FILE_ICON;const n=document.createElement('span');n.textContent=x.label;const d=document.createElement('span');d.className='d';d.textContent=x.d;li.append(n,d);
   li.onclick=()=>qpRun(i);return li;}));const on=qpList.children[qpSel];if(on)on.scrollIntoView({block:'nearest'});}
 function qpOpen(v){qpIn.value=v||'';qpSel=0;qp.classList.add('on');qpIn.focus();qpRender();}
-function qpClose(){qp.classList.remove('on');if(editor)editor.focus();}
-function qpRun(i){const x=qpCur[i];if(!x)return;if(x.run()==='keep'){qpIn.focus();return;}qp.classList.remove('on');if(editor&&!x.label.startsWith('Προβολή'))editor.focus();}
+function qpClose(){qp.classList.remove('on');const e=curEd();if(e)e.focus();}
+function qpRun(i){const x=qpCur[i];if(!x)return;if(x.run()==='keep'){qpIn.focus();return;}qp.classList.remove('on');const e=curEd();if(e&&!x.label.startsWith('Προβολή'))e.focus();}
 qpIn.addEventListener('input',()=>{qpSel=0;qpRender();});
 qpIn.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();qpSel=Math.min(qpCur.length-1,qpSel+1);qpRender();}
   else if(e.key==='ArrowUp'){e.preventDefault();qpSel=Math.max(0,qpSel-1);qpRender();}
@@ -245,6 +252,9 @@ function declOf(name,line){
   return null;}
 const valStr=v=>{if(v&&v.dims){if(v.dims.length===2){const w=v.dims[1].hi-v.dims[1].lo+1;const rows=[];for(let i=0;i<v.data.length;i+=w)rows.push(v.data.slice(i,i+w).map(cellStr).join('  '));return rows.join('\n');}return '['+v.data.map(cellStr).join(', ')+']';}return cellStr(v);};
 
+const monKey=(m,s)=>{const KC=m.KeyCode,KMd=m.KeyMod;
+  const keyCode=p=>/^F\d+$/.test(p)?KC[p]:/^[A-Z]$/.test(p)?KC['Key'+p]:/^\d$/.test(p)?KC['Digit'+p]:{'`':KC.Backquote,'=':KC.Equal,'-':KC.Minus}[p];
+  return s.split(' ').map(part=>{const ps=part.split('+');const key=ps.pop()||'-';let v=keyCode(key);for(const x of ps)v|=({Ctrl:KMd.CtrlCmd,Shift:KMd.Shift,Alt:KMd.Alt}[x]||0);return v;}).reduce((a,b)=>KMd.chord(a,b));};
 function init(m){
   M=m;const LANG='eap';
   m.languages.register({id:LANG,extensions:['.eap']});
@@ -285,7 +295,7 @@ function init(m){
   model=m.editor.createModel(init0,LANG);model.detectIndentation(true,2);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   editor=m.editor.create($('#mon'),{model,theme:isDark()?'eap-dark':'eap-light',automaticLayout:true,
-    fontFamily:'"JetBrains Mono", ui-monospace, Consolas, monospace',fontSize:pref.fs||14,lineHeight:Math.round((pref.fs||14)*1.57),
+    fontFamily:'"JetBrains Mono", ui-monospace, Consolas, monospace',fontLigatures:false,fontSize:pref.fs||14,lineHeight:Math.round((pref.fs||14)*1.57),
     glyphMargin:true,lineNumbersMinChars:3,minimap:{enabled:pref.mm??innerWidth>1000,renderCharacters:false},scrollBeyondLastLine:false,
     renderLineHighlight:'all',smoothScrolling:!reduce,cursorBlinking:reduce?'solid':'smooth',cursorSmoothCaretAnimation:reduce?'off':'on',
     bracketPairColorization:{enabled:false},padding:{top:10,bottom:10},autoIndent:'full',wordWrap:pref.wrap?'on':'off',
@@ -320,9 +330,7 @@ function init(m){
   $('#dlist').addEventListener('click',e=>{const b=e.target.closest('[data-ins]');if(!b)return;e.stopPropagation();insertSnippet(plainSnippet(DICT[+b.dataset.ins].e+'\n'));},true);
 
   // ---- εντολές ως ενέργειες του Monaco (εμφανίζονται και στην παλέτα F1 / Ctrl+Shift+P) ----
-  const KC=m.KeyCode,KMd=m.KeyMod;
-  const keyCode=p=>/^F\d+$/.test(p)?KC[p]:/^[A-Z]$/.test(p)?KC['Key'+p]:/^\d$/.test(p)?KC['Digit'+p]:{'`':KC.Backquote,'=':KC.Equal,'-':KC.Minus}[p];
-  const mk=s=>s.split(' ').map(part=>{const ps=part.split('+');const key=ps.pop()||'-';let v=keyCode(key);for(const x of ps)v|=({Ctrl:KMd.CtrlCmd,Shift:KMd.Shift,Alt:KMd.Alt}[x]||0);return v;}).reduce((a,b)=>KMd.chord(a,b));
+  const KC=m.KeyCode,KMd=m.KeyMod,mk=x=>monKey(m,x);
   for(const c of CMDS)editor.addAction({id:'eap.'+c.id,label:c.label,keybindings:c.k?[mk(c.k)]:[],run:()=>{c.run();}});
   editor.addAction({id:'eap.fmt2',label:'Στοίχιση εγγράφου',keybindings:[KMd.CtrlCmd|KMd.Shift|KC.KeyI],run:fmt});
 
@@ -433,4 +441,5 @@ const _rp2=renderProblems;renderProblems=function(){_rp2();
     else if(w&&d.col>1){sc=w.startColumn;ec=w.endColumn;}else if(d.col>1){ec=Math.min(max,sc+1);if(ec===sc){sc=Math.max(1,sc-1);}}else{sc=model.getLineFirstNonWhitespaceColumn(line)||1;ec=max;}
     return {severity:d.sev==='error'?m.MarkerSeverity.Error:m.MarkerSeverity.Warning,message:d.msg+(d.hint?'\nΣυμβουλή: '+d.hint:''),startLineNumber:line,endLineNumber:line,startColumn:sc,endColumn:Math.max(ec,sc+1),source:'ΕΑΠ',code:String(i)};}));};
 renderProblems();
+//@CMODE@
 }
