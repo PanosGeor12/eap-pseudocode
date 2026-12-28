@@ -77,10 +77,11 @@ $('#bSave').onclick=()=>{const m=savedMap();const nm=(/ΑΛΓΟΡΙΘΜΟΣ\s+(\
   while(m[name])name=nm+' ('+(i++)+')';m[name]={code:src.value,input:$('#preIn').value};
   if(LS.set('psk_saved',JSON.stringify(m))){refreshSaved();$('#status').textContent='Αποθηκεύτηκε ως «'+name+'» (στον περιηγητή σου)';}else $('#status').textContent='Η αποθήκευση δεν είναι διαθέσιμη εδώ — χρησιμοποίησε «Αντιγραφή κώδικα»';};
 $('#saved').onchange=e=>{const k=e.target.value;if(!k)return;const m=savedMap();if(m[k])loadProgram(m[k].code,m[k].input,k);e.target.value='';};
+let openC=()=>{}; // ορίζεται από τη λειτουργία C
 $('#bOpen').onclick=()=>$('#fOpen').click();
 $('#fOpen').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const buf=r.result;let txt;
-  try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(_){txt=new TextDecoder('iso-8859-7').decode(buf);}
-  loadProgram(txt.replace(/\r\n/g,'\n'),'',f.name);};r.readAsArrayBuffer(f);e.target.value='';};
+  try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(_){txt=new TextDecoder('windows-1253').decode(buf);}
+  txt=txt.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n');if(/\.[ch]$/i.test(f.name))openC(txt,f.name);else loadProgram(txt,'',f.name);};r.readAsArrayBuffer(f);e.target.value='';};
 $('#bCopySrc').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(src.value);const b=$('#bCopySrc');b.textContent='Αντιγράφηκε ✔';setTimeout(()=>b.textContent='Αντιγραφή κώδικα',1200);};
 let autoT;src.addEventListener('input',()=>{clearTimeout(autoT);autoT=setTimeout(()=>LS.set('psk_auto',JSON.stringify({code:src.value,input:$('#preIn').value})),600);});
 $('#preIn').addEventListener('input',()=>LS.set('psk_auto',JSON.stringify({code:src.value,input:$('#preIn').value})));
